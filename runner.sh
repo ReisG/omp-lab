@@ -19,7 +19,7 @@ N_LIST=(30 50 70 90 100 200 300 500 1000)
 # 1 2 3 4 5 6 7 8 9 10 20 40 60 80 100 120 140 160
 THREADS_LIST=(10 20 40 60 80 100 120 140 160) # one thread program. No need for multiple threads
 
-REPEATS=5
+REPEATS=3
 
 # Настройки LSF (Polus)
 WTIME="00:15"       # Лимит времени на 1 запуск (ЧЧ:ММ)
