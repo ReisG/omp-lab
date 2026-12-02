@@ -51,10 +51,10 @@ int main(void)
 
 void init(void)
 {
-    #pragma omp parallel for collapse(2)
-    for (int k = 0; k < N; ++k)
-    for (int j = 0; j < N; ++j)
-    for (int i = 0; i < N; ++i)
+    #pragma omp parallel for collapse(2) firstprivate(i)
+    for (k = 0; k < N; ++k)
+    for (j = 0; j < N; ++j)
+    for (i = 0; i < N; ++i)
     {
         int h = i + j + k;
         double x = (double)i / (N - 1);
@@ -74,15 +74,16 @@ void relax(void)
     #pragma omp parallel reduction(max:eps)
     {
         // активные ячейки: 1..N-2 по каждой оси, h от 3 до 3*(N-2)
-        for (int h = 3; h <= 3*(N-2); ++h) {
+        int h;
+        for (h = 3; h <= 3*(N-2); ++h) {
             int jlo = Max(1,   h - 2*(N-2));
             int jhi = Min(N-2, h - 2);
 
-            #pragma omp for schedule(static)
-            for (int j = jlo; j <= jhi; j++) {
+            #pragma omp for schedule(static) firstprivate(i)
+            for (j = jlo; j <= jhi; j++) {
                 int ilo = Max(1,   h - j - (N-2));
                 int ihi = Min(N-2, h - j - 1);
-                for (int i = ilo; i <= ihi; i++) {
+                for (i = ilo; i <= ihi; i++) {
                     int k = h - i - j;
                     if (!Active(i, j, k)) continue;
 
