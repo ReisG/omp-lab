@@ -3,6 +3,7 @@
 #include <stdio.h>
 
 #define Max(a,b) ((a)>(b)?(a):(b))
+#define Min(a,b) ((a)<(b)?(a):(b))
 #ifndef N
 #define N (2*2*2*2*2*2+2)
 #endif
@@ -50,21 +51,21 @@ int main(void)
 
 void init(void)
 {
-    #pragma omp parallel for collapse(2) firstprivate(i)
-    for (k = 0; k < N; ++k)
-    for (j = 0; j < N; ++j)
-    for (i = 0; i < N; ++i)
+    #pragma omp parallel for collapse(2)
+    for (int k = 0; k < N; ++k)
+    for (int j = 0; j < N; ++j)
+    for (int i = 0; i < N; ++i)
     {
-        // cannot make ith dimentions parallel (i - 1) dependency
+        int h = i + j + k;
         double x = (double)i / (N - 1);
         double y = (double)j / (N - 1);
         double z = (double)k / (N - 1);
-        double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
+        double r2 = (x-0.5)*(x-0.5) + (y-0.5)*(y-0.5);
         if (!Active(i, j, k))
-            A[k][j][i] = 0.1 + 0.25 * exp(-r2) * cos(z);
+            A[h][j][i] = 0.1 + 0.25 * exp(-r2) * cos(z);
         else
-            A[k][j][i] = 0.7 * (2.0 + sin(3.0 * z) + cos(x))
-                        + 0.3 * A[k][j][i - 1];
+            A[h][j][i] = 0.7 * (2.0 + sin(3.0*z) + cos(x))
+                       + 0.3 * A[h-1][j][i-1];   // (i-1,j,k) -> h-1
     }
 }
 
@@ -72,33 +73,37 @@ void relax(void)
 {
     #pragma omp parallel reduction(max:eps)
     {
-        int hyper = 0;
-        for (hyper = 0; hyper < N + N + N; ++hyper) {
-            #pragma omp for collapse(2) firstprivate(k)
-            for (j = 1; j < N; j++)
-            for (i = 1; i < N; i++)
-            {
-                k = hyper - i - j;
-                if (!(0 <= k && k < N)) {
-                    // there will be lots of reduntant iteration
-                    continue;
+        // активные ячейки: 1..N-2 по каждой оси, h от 3 до 3*(N-2)
+        for (int h = 3; h <= 3*(N-2); ++h) {
+            int jlo = Max(1,   h - 2*(N-2));
+            int jhi = Min(N-2, h - 2);
+
+            #pragma omp for schedule(static)
+            for (int j = jlo; j <= jhi; j++) {
+                int ilo = Max(1,   h - j - (N-2));
+                int ihi = Min(N-2, h - j - 1);
+                for (int i = ilo; i <= ihi; i++) {
+                    int k = h - i - j;
+                    if (!Active(i, j, k)) continue;
+
+                    double x = (double)i / (N-1);
+                    double y = (double)j / (N-1);
+                    double z = (double)k / (N-1);
+                    double cx = 1.0 + 0.1 * cos(x);
+                    double cy = 0.8 + 0.1 * sin(y);
+                    double cz = 0.6 + 0.1 * exp(-z);
+
+                    double old = A[h][j][i];
+                    double b = (cx * (A[h-1][j][i-1] + A[h+1][j][i+1])
+                              + cy * (A[h-1][j-1][i] + A[h+1][j+1][i])
+                              + cz * (A[h-1][j][i]   + A[h+1][j][i])
+                              + 0.4 * sin(z) * cos(x + y))
+                              / (2.0 * (cx + cy + cz) + 0.4);
+                    A[h][j][i] = old + 0.79 * (b - old);
+                    eps = Max(eps, fabs(A[h][j][i] - old));
                 }
-                double x, y, z, cx, cy, cz, old, b;
-                if (!Active(i, j, k)) continue;
-                x = (double)i / (N - 1);
-                y = (double)j / (N - 1);
-                z = (double)k / (N - 1);
-                cx = 1.0 + 0.1 * cos(x);
-                cy = 0.8 + 0.1 * sin(y);
-                cz = 0.6 + 0.1 * exp(-z);
-                old = A[k][j][i];
-                b = (cx * (A[k][j][i - 1] + A[k][j][i + 1])
-                    + cy * (A[k][j - 1][i] + A[k][j + 1][i])
-                    + cz * (A[k - 1][j][i] + A[k + 1][j][i])
-                    + 0.4 * sin(z) * cos(x + y)) / (2.0 * (cx + cy + cz) + 0.4);
-                A[k][j][i] = old + 0.79 * (b - old);
-                eps = Max(eps, fabs(A[k][j][i] - old));
             }
+            // неявный барьер в конце omp for
         }
     }
 }
@@ -111,7 +116,7 @@ void verify(void)
     for (k = 0; k < N; k++)
     for (j = 0; j < N; j++)
     for (i = 0; i < N; i++)
-        s += A[k][j][i] * (i + 1) * (j + 1) * (k + 1)
+        s += A[k + i + j][j][i] * (i + 1) * (j + 1) * (k + 1)
              / ((double)N * N * N);
     printf("S=%.12e\n", s);
 }
