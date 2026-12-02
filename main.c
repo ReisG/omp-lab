@@ -15,7 +15,7 @@ double maxeps = 1e-8;
 int itmax = ITMAX;
 int i, j, k;
 double eps;
-double A[N][N][N];
+double A[3*N][2*N][N];
 
 inline int Active(int i, int j, int k) {
     double x = (double)i / (N - 1);
