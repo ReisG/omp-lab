@@ -138,3 +138,5 @@ $$\sum_{m = 0}^L{m + 2 \choose 2} = {L + 3 \choose 3} = \frac{(L + 1)(L + 2)(L +
 | ![omp-hyperplane](./experiments/reis-omp-hyperplane-fix/heatmap_mean.png) | ![omp-hyperplane-layout-change-test](./experiments/reis-omp-hyperplain-layout-change-test/heatmap_mean.png) |
 | :---: | :---: |
 | *Рис. 9. Время выполнения программы с промахами в кеш (omp-hyperplane)* | *Рис. 10. Время выполнения выполнения программы без cache misses (omp-hyperplane-layout-change)* |
+
+Если посчитать процентное улучшение результата для максимального числа потоков и максимального размера задачи, то получим уменьшение времени выполнения на 16%. Считаем, что данная оптимизация достаточно хорошо влияет на производительность программы. Тем самым мы показали, что промахи в кеш сильно влияет на скорость программы.
