@@ -36,17 +36,15 @@ int main(void)
 {
     int it;
     #pragma omp parallel
+    #pragma omp single
     {
         init();
-        #pragma omp single
+        for (it = 1; it <= itmax; it++)
         {
-            for (it = 1; it <= itmax; it++)
-            {
-                eps = 0.;
-                relax();
-                printf("it=%4i   eps=%.12e\n", it, eps);
-                if (eps < maxeps) break;
-            }
+            eps = 0.;
+            relax();
+            printf("it=%4i   eps=%.12e\n", it, eps);
+            if (eps < maxeps) break;
         }
     }
 
@@ -56,7 +54,8 @@ int main(void)
 
 void init(void)
 {
-    #pragma omp for collapse(2) firstprivate(i) 
+    #pragma omp taskloop collapse(2) \
+        default(none) shared(A) firstprivate(i) 
     for (k = 0; k < N; ++k)
     for (j = 0; j < N; ++j)
     for (i = 0; i < N; ++i)
@@ -90,7 +89,9 @@ void relax(void)
                 if (ilo > ihi) continue;
                 int len = ihi - ilo + 1;
 
-                #pragma omp task firstprivate(h, j, i, ilo, ihi)
+                #pragma omp task firstprivate(h, j, i, ilo, ihi) \
+                    depend(in: A[h-1][j][0], A[h-1][j-1][0]) \
+                    depend(inout: A[h][j][0])
                 {
                     double loc = 0.;
                     for (i = ilo; i <= ihi; i++) {
@@ -117,9 +118,7 @@ void relax(void)
                     eps = Max(eps, loc);
                 }
             }
-            
-            // need to wait until whole hyperplane stops calculating
-            #pragma omp taskwait
+            // неявный барьер в конце omp for
         }
     }
 
