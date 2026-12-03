@@ -135,6 +135,6 @@ $$\sum_{m = 0}^L{m + 2 \choose 2} = {L + 3 \choose 3} = \frac{(L + 1)(L + 2)(L +
 
 В данной части работы мы пытаемся решить проблему промахов мимо кеша. Для этого я изменяю раскладку массива, чтобы каждый внешний слой стал гиперплоскостью $i + j + k = h$.
 
-| ![omp-hyperplane](./experiments/reis-omp-hyperplane-fix/heatmap_mean.png) | ![omp-hyperplane-layout-change-test](./experiments/reis-omp-hyperplane-layout-change-test/heatmap_mean.png) |
+| ![omp-hyperplane](./experiments/reis-omp-hyperplane-fix/heatmap_mean.png) | ![omp-hyperplane-layout-change-test](./experiments/reis-omp-hyperplain-layout-change-test/heatmap_mean.png) |
 | :---: | :---: |
 | *Рис. 8. Время выполнения программы с промахами в кеш (omp-hyperplane)* | *Рис. 8. Время выполнения выполнения программы с одиночным созданием нити (omp-hyperplane-layout-change)* |
