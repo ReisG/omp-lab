@@ -15,6 +15,7 @@ if not os.environ.get("DISPLAY"):
     matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
+from matplotlib.colors import LogNorm
 from matplotlib.patches import Patch, Rectangle
 
 
@@ -55,18 +56,34 @@ def main():
     raw = grid.to_numpy(dtype=float)
     inf_mask = np.isinf(raw)
     nan_mask = np.isnan(raw)
+    non_pos_mask = ~inf_mask & ~nan_mask & (raw <= 0)
 
-    finite_data = np.ma.masked_where(inf_mask | nan_mask, raw)
+    # LogNorm требует строго положительные значения (> 0)
+    finite_data = np.ma.masked_where(inf_mask | nan_mask | non_pos_mask, raw)
     cmap = copy.copy(plt.get_cmap("YlOrRd"))
     cmap.set_bad(color="#e0e0e0")
+
+    has_finite = finite_data.count() > 0
+    if has_finite:
+        vmin = float(finite_data.min())
+        vmax = float(finite_data.max())
+        # Защита на случай, если все значения одинаковые
+        if vmin == vmax:
+            vmax = vmin * 1.0001
+        norm = LogNorm(vmin=vmin, vmax=vmax)
+        # Середина цветовой шкалы в логарифмическом масштабе (геометрическое среднее)
+        mid = np.sqrt(vmin * vmax)
+    else:
+        norm = None
+        mid = 0.0
 
     fig, ax = plt.subplots(
         figsize=(max(6.5, len(all_t) * 1.25), max(4.8, len(all_n) * 0.95))
     )
-    im = ax.imshow(finite_data, aspect="auto", cmap=cmap, origin="lower")
+    im = ax.imshow(finite_data, aspect="auto", cmap=cmap, norm=norm, origin="lower")
 
     cbar = fig.colorbar(im, ax=ax)
-    cbar.set_label("Среднее время выполнения, сек")
+    cbar.set_label("Среднее время выполнения, сек (лог. шкала)")
 
     ax.set_xticks(np.arange(len(all_t)))
     ax.set_xticklabels(all_t)
@@ -76,9 +93,6 @@ def main():
     ax.set_xlabel("Количество потоков (threads)")
     ax.set_ylabel("Размер задачи (N)")
     ax.set_title("Среднее время выполнения (mean, сек)")
-
-    has_finite = finite_data.count() > 0
-    mid = (finite_data.min() + finite_data.max()) / 2.0 if has_finite else 0.0
 
     for i in range(raw.shape[0]):
         for j in range(raw.shape[1]):
@@ -95,7 +109,7 @@ def main():
                 ax.text(j, i, "—", ha="center", va="center", color="#666666", fontsize=10, zorder=3)
             else:
                 val = raw[i, j]
-                text_color = "white" if val > mid else "black"
+                text_color = "white" if (val > mid and val > 0) else "black"
                 label = f"{val:.4f}" if val < 1 else f"{val:.2f}"
                 ax.text(
                     j, i, label,
