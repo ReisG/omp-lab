@@ -24,6 +24,11 @@ def main():
     out_img = csv_path.parent / "heatmap_mean.png"
 
     df = pd.read_csv(csv_path)
+    # MPI-эксперимент: колонка с числом процессов называется "procs"
+    x_label = "Количество потоков (threads)"
+    if "procs" in df.columns and "threads" not in df.columns:
+        df["threads"] = df["procs"]
+        x_label = "Количество MPI-процессов"
     df["N"] = pd.to_numeric(df["N"], errors="coerce")
     df["threads"] = pd.to_numeric(df["threads"], errors="coerce")
     df = df[df["N"].notna() & df["threads"].notna()].copy()
@@ -90,7 +95,7 @@ def main():
     ax.set_yticks(np.arange(len(all_n)))
     ax.set_yticklabels(all_n)
 
-    ax.set_xlabel("Количество потоков (threads)")
+    ax.set_xlabel(x_label)
     ax.set_ylabel("Размер задачи (N)")
     ax.set_title("Среднее время выполнения (mean, сек)")
 
