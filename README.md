@@ -39,6 +39,8 @@ P.S. Инструкция по генерации SSH-ключей: https://wiki
 
 # Отчёт.
 
+# Часть 1. Параллельная версия на OpenMP
+
 ## Постановка задачи
 
 Представленна программа для вычисления значений в ячейках трёхмерной матрицы. Требуется распараллелить данную программу, провести замеры времени выполнения при разных предоставленных ресурсах (количестве доступных потоков) от размера сходных данных
@@ -122,9 +124,10 @@ $$\sum_{m = 0}^L{m + 2 \choose 2} = {L + 3 \choose 3} = \frac{(L + 1)(L + 2)(L +
 - Теперь мы вынуждены делать синхронизацию нитей, потому что теперь они работают одновременно. Для этого я добавил барьерную синхронизацию для проверки условия завершения вычислений. Также барьерная синхронизация была добавлена в модуль проверки ответа.
 
 Далее результаты замеров:
+
 | ![omp-hyperplane](./experiments/reis-omp-hyperplane-fix/heatmap_mean.png) | ![hyperplane-thread-init](./experiments/reis-hyperplane-thread-init/heatmap_mean.png) |
 | :---: | :---: |
-| *Рис. 7. Время выполнения программы с частым порождениями нитей (omp-hyperplane)* | *Рис. 8. Время выполнения выполнения программы с одиночным созданием нити (hyperplane-thread-init)* |
+| *Рис. 7. Время выполнения программы с частым порождениями нитей (omp-hyperplane)* | *Рис. 8. Время выполнения программы с одиночным созданием нити (hyperplane-thread-init)* |
 
 Программа работает не лучше, а можно даже сказать, что хуже, чем исходная. Вероятно, что проблема совсем не во временных затратах на порождение нитей.
 
@@ -137,7 +140,7 @@ $$\sum_{m = 0}^L{m + 2 \choose 2} = {L + 3 \choose 3} = \frac{(L + 1)(L + 2)(L +
 
 | ![omp-hyperplane](./experiments/reis-omp-hyperplane-fix/heatmap_mean.png) | ![omp-hyperplane-layout-change-test](./experiments/reis-omp-hyperplain-layout-change-test/heatmap_mean.png) |
 | :---: | :---: |
-| *Рис. 9. Время выполнения программы с промахами в кеш (omp-hyperplane)* | *Рис. 10. Время выполнения выполнения программы без cache misses (omp-hyperplane-layout-change)* |
+| *Рис. 9. Время выполнения программы с промахами в кеш (omp-hyperplane)* | *Рис. 10. Время выполнения программы без cache misses (omp-hyperplane-layout-change)* |
 
 Если посчитать процентное улучшение результата для максимального числа потоков и максимального размера задачи, то получим уменьшение времени выполнения на 16%. Считаем, что данная оптимизация достаточно хорошо влияет на производительность программы. Тем самым мы показали, что промахи в кеш сильно влияет на скорость программы.
 
@@ -147,7 +150,7 @@ $$\sum_{m = 0}^L{m + 2 \choose 2} = {L + 3 \choose 3} = \frac{(L + 1)(L + 2)(L +
 
 | ![omp-hyperplane-layout-change-test](./experiments/reis-omp-hyperplain-layout-change-test/heatmap_mean.png) | ![omp-hyperplane-tasks](./experiments/reis-omp-hyperplain-tasks-local/heatmap_mean.png) |
 | :---: | :---: |
-| *Рис. 11. Время выполнения программы с parallel for и изменённым обходом массива* | *Рис. 10. Время выполнения выполнения программы tasks и изменённым обходом массива* |
+| *Рис. 11. Время выполнения программы с parallel for и изменённым обходом массива* | *Рис. 12. Время выполнения программы tasks и изменённым обходом массива* |
 
 Тепловая карта показывает, что программа не уступает паралельной даже на одном ядре. Хотя местами есть просадки производительности, но на 10 потоках и N=100, она выигрывает предыдущую почти на 4 секунды. Результаты неоднозначиные, но и сильно правдоподобные хотя бы ввиду того, что мы запускаемся на другом железе.
 
@@ -159,3 +162,749 @@ $$\sum_{m = 0}^L{m + 2 \choose 2} = {L + 3 \choose 3} = \frac{(L + 1)(L + 2)(L +
 - Распараллеливание программы может существенно ускорить выполение программы, но так же влечёт за собой дополнительные расходы на порождение у уничтожение нитей, синхронизацию нитей. Ввиду этого реальное время выполнение программы (Время выполнения, умноженное на число логических процессоров, выполняющих программу) может быть существенно выше, чем время выполнения последовательной программы. Подобные проблемы не позволяют нам получить выигрыш во времени, кратный числу используемых процессоров. В данной работе вы пытались избавиться от накладных расходов, связанных с многократным созданием нитей, однако получили неудовлетворительные результаты. Это вероятно связано с дополнительной барьерной синхронизацией, которую вы были вынуждены создать, чтобы сохранить корректность программы.
 - В оптимизируемой программе была обнаружена возможность проводить вычисления по гиперплоскостям, задаваемых уравнением $i + j + k = h$. Однако ввиду неоптимального расположения массива в памяти наблюдалось много промахов мимо кеша. Мы показали, что изменение порядка расположение элементов в массиве может существенно сократить время работы программы засчёт более частого попадания в кеш.
 - По данным полученным при тестировании дикективы tasks мы не может однозначно определить преимущества её перед директивой for. Эксперименты были проведены на локальной машине и не могу быть должным образом оценены.
+
+<!-- CODE-APPENDIX:START -->
+## Приложение. Листинги программ
+
+Листинги `main.c` из веток разработки — в порядке этапов из «Хода работы».
+
+### Исходная последовательная версия — ветка `main`
+
+```c
+  1 | #include <math.h>
+  2 | #include <stdlib.h>
+  3 | #include <stdio.h>
+  4 | 
+  5 | #define Max(a,b) ((a)>(b)?(a):(b))
+  6 | #ifndef N
+  7 | #define N (2*2*2*2*2*2+2)
+  8 | #endif
+  9 | #ifndef ITMAX
+ 10 | #define ITMAX 100
+ 11 | #endif
+ 12 | 
+ 13 | double maxeps = 1e-8;
+ 14 | int itmax = ITMAX;
+ 15 | int i, j, k;
+ 16 | double eps;
+ 17 | double A[N][N][N];
+ 18 | int Active[N][N][N];
+ 19 | 
+ 20 | void init(void);
+ 21 | void relax(void);
+ 22 | void verify(void);
+ 23 | 
+ 24 | int main(void)
+ 25 | {
+ 26 |     int it;
+ 27 |     init();
+ 28 |     for (it = 1; it <= itmax; it++)
+ 29 |     {
+ 30 |         eps = 0.;
+ 31 |         relax();
+ 32 |         printf("it=%4i   eps=%.12e\n", it, eps);
+ 33 |         if (eps < maxeps) break;
+ 34 |     }
+ 35 |     verify();
+ 36 |     return 0;
+ 37 | }
+ 38 | 
+ 39 | void init(void)
+ 40 | {
+ 41 |     for (k = 0; k < N; k++)
+ 42 |     for (j = 0; j < N; j++)
+ 43 |     for (i = 0; i < N; i++)
+ 44 |     {
+ 45 |         double x = (double)i / (N - 1);
+ 46 |         double y = (double)j / (N - 1);
+ 47 |         double z = (double)k / (N - 1);
+ 48 |         double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
+ 49 |         Active[i][j][k] = i > 0 && j > 0 && k > 0 &&
+ 50 |                           i < N - 1 && j < N - 1 && k < N - 1 &&
+ 51 |                           r2 > 0.035 && r2 < 0.22 &&
+ 52 |                           k > N / 5 && k < 4 * N / 5;
+ 53 |         if (!Active[i][j][k])
+ 54 |             A[i][j][k] = 0.1 + 0.25 * exp(-r2) * cos(z);
+ 55 |         else
+ 56 |             A[i][j][k] = 0.7 * (2.0 + sin(3.0 * z) + cos(x))
+ 57 |                         + 0.3 * A[i - 1][j][k];
+ 58 |     }
+ 59 | }
+ 60 | 
+ 61 | void relax(void)
+ 62 | {
+ 63 |     for (k = 1; k < N - 1; k++)
+ 64 |     for (j = 1; j < N - 1; j++)
+ 65 |     for (i = 1; i < N - 1; i++)
+ 66 |     {
+ 67 |         double x, y, z, cx, cy, cz, old, b;
+ 68 |         if (!Active[i][j][k]) continue;
+ 69 |         x = (double)i / (N - 1);
+ 70 |         y = (double)j / (N - 1);
+ 71 |         z = (double)k / (N - 1);
+ 72 |         cx = 1.0 + 0.1 * cos(x);
+ 73 |         cy = 0.8 + 0.1 * sin(y);
+ 74 |         cz = 0.6 + 0.1 * exp(-z);
+ 75 |         old = A[i][j][k];
+ 76 |         b = (cx * (A[i - 1][j][k] + A[i + 1][j][k])
+ 77 |            + cy * (A[i][j - 1][k] + A[i][j + 1][k])
+ 78 |            + cz * (A[i][j][k - 1] + A[i][j][k + 1])
+ 79 |            + 0.4 * sin(z) * cos(x + y)) / (2.0 * (cx + cy + cz) + 0.4);
+ 80 |         A[i][j][k] = old + 0.79 * (b - old);
+ 81 |         eps = Max(eps, fabs(A[i][j][k] - old));
+ 82 |     }
+ 83 | }
+ 84 | 
+ 85 | void verify(void)
+ 86 | {
+ 87 |     double s = 0.;
+ 88 |     for (k = 0; k < N; k++)
+ 89 |     for (j = 0; j < N; j++)
+ 90 |     for (i = 0; i < N; i++)
+ 91 |         s += A[i][j][k] * (i + 1) * (j + 1) * (k + 1)
+ 92 |              / ((double)N * N * N);
+ 93 |     printf("S=%.12e\n", s);
+ 94 | }
+```
+
+### Простая оптимизация (simple-optimize) — ветка `reis-simple-optimize`
+
+```c
+  1 | #include <math.h>
+  2 | #include <stdlib.h>
+  3 | #include <stdio.h>
+  4 | 
+  5 | #define Max(a,b) ((a)>(b)?(a):(b))
+  6 | #ifndef N
+  7 | #define N (2*2*2*2*2*2+2)
+  8 | #endif
+  9 | #ifndef ITMAX
+ 10 | #define ITMAX 100
+ 11 | #endif
+ 12 | 
+ 13 | double maxeps = 1e-8;
+ 14 | int itmax = ITMAX;
+ 15 | int i, j, k;
+ 16 | double eps;
+ 17 | double A[N][N][N];
+ 18 | 
+ 19 | inline int Active(int i, int j, int k) {
+ 20 |     double x = (double)i / (N - 1);
+ 21 |     double y = (double)j / (N - 1);
+ 22 |     double z = (double)k / (N - 1);
+ 23 |     double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
+ 24 |     return i > 0 && j > 0 && k > 0 &&
+ 25 |         i < N - 1 && j < N - 1 && k < N - 1 &&
+ 26 |         r2 > 0.035 && r2 < 0.22 &&
+ 27 |         k > N / 5 && k < 4 * N / 5;
+ 28 | }
+ 29 | 
+ 30 | void init(void);
+ 31 | void relax(void);
+ 32 | void verify(void);
+ 33 | 
+ 34 | int main(void)
+ 35 | {
+ 36 |     int it;
+ 37 |     init();
+ 38 |     for (it = 1; it <= itmax; it++)
+ 39 |     {
+ 40 |         eps = 0.;
+ 41 |         relax();
+ 42 |         printf("it=%4i   eps=%.12e\n", it, eps);
+ 43 |         if (eps < maxeps) break;
+ 44 |     }
+ 45 |     verify();
+ 46 |     return 0;
+ 47 | }
+ 48 | 
+ 49 | void init(void)
+ 50 | {
+ 51 |     for (k = 0; k < N; k++)
+ 52 |     for (j = 0; j < N; j++)
+ 53 |     for (i = 0; i < N; i++)
+ 54 |     {
+ 55 |         double x = (double)i / (N - 1);
+ 56 |         double y = (double)j / (N - 1);
+ 57 |         double z = (double)k / (N - 1);
+ 58 |         double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
+ 59 |         if (!Active(i, j, k))
+ 60 |             A[k][j][i] = 0.1 + 0.25 * exp(-r2) * cos(z);
+ 61 |         else
+ 62 |             A[k][j][i] = 0.7 * (2.0 + sin(3.0 * z) + cos(x))
+ 63 |                         + 0.3 * A[k][j][i - 1];
+ 64 |     }
+ 65 | }
+ 66 | 
+ 67 | void relax(void)
+ 68 | {
+ 69 |     for (k = 1; k < N - 1; k++)
+ 70 |     for (j = 1; j < N - 1; j++)
+ 71 |     for (i = 1; i < N - 1; i++)
+ 72 |     {
+ 73 |         double x, y, z, cx, cy, cz, old, b;
+ 74 |         if (!Active(i, j, k)) continue;
+ 75 |         x = (double)i / (N - 1);
+ 76 |         y = (double)j / (N - 1);
+ 77 |         z = (double)k / (N - 1);
+ 78 |         cx = 1.0 + 0.1 * cos(x);
+ 79 |         cy = 0.8 + 0.1 * sin(y);
+ 80 |         cz = 0.6 + 0.1 * exp(-z);
+ 81 |         old = A[k][j][i];
+ 82 |         b = (cx * (A[k][j][i - 1] + A[k][j][i + 1])
+ 83 |            + cy * (A[k][j - 1][i] + A[k][j + 1][i])
+ 84 |            + cz * (A[k - 1][j][i] + A[k + 1][j][i])
+ 85 |            + 0.4 * sin(z) * cos(x + y)) / (2.0 * (cx + cy + cz) + 0.4);
+ 86 |         A[k][j][i] = old + 0.79 * (b - old);
+ 87 |         eps = Max(eps, fabs(A[k][j][i] - old));
+ 88 |     }
+ 89 | }
+ 90 | 
+ 91 | void verify(void)
+ 92 | {
+ 93 |     double s = 0.;
+ 94 |     for (k = 0; k < N; k++)
+ 95 |     for (j = 0; j < N; j++)
+ 96 |     for (i = 0; i < N; i++)
+ 97 |         s += A[k][j][i] * (i + 1) * (j + 1) * (k + 1)
+ 98 |              / ((double)N * N * N);
+ 99 |     printf("S=%.12e\n", s);
+100 | }
+```
+
+### Параллелизм по гиперплоскостям (omp-hyperplane) — ветка `reis-omp-hyperplane`
+
+```c
+  1 | #include <math.h>
+  2 | #include <stdlib.h>
+  3 | #include <stdio.h>
+  4 | 
+  5 | #define Max(a,b) ((a)>(b)?(a):(b))
+  6 | #ifndef N
+  7 | #define N (2*2*2*2*2*2+2)
+  8 | #endif
+  9 | #ifndef ITMAX
+ 10 | #define ITMAX 100
+ 11 | #endif
+ 12 | 
+ 13 | double maxeps = 1e-8;
+ 14 | int itmax = ITMAX;
+ 15 | int i, j, k;
+ 16 | double eps;
+ 17 | double A[N][N][N];
+ 18 | 
+ 19 | inline int Active(int i, int j, int k) {
+ 20 |     double x = (double)i / (N - 1);
+ 21 |     double y = (double)j / (N - 1);
+ 22 |     double z = (double)k / (N - 1);
+ 23 |     double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
+ 24 |     return i > 0 && j > 0 && k > 0 &&
+ 25 |         i < N - 1 && j < N - 1 && k < N - 1 &&
+ 26 |         r2 > 0.035 && r2 < 0.22 &&
+ 27 |         k > N / 5 && k < 4 * N / 5;
+ 28 | }
+ 29 | 
+ 30 | void init(void);
+ 31 | void relax(void);
+ 32 | void verify(void);
+ 33 | 
+ 34 | int main(void)
+ 35 | {
+ 36 |     int it;
+ 37 |     {
+ 38 |         init();
+ 39 |         for (it = 1; it <= itmax; it++)
+ 40 |         {
+ 41 |             eps = 0.;
+ 42 |             relax();
+ 43 |             printf("it=%4i   eps=%.12e\n", it, eps);
+ 44 |             if (eps < maxeps) break;
+ 45 |         }
+ 46 |         verify();
+ 47 |     }
+ 48 |     return 0;
+ 49 | }
+ 50 | 
+ 51 | void init(void)
+ 52 | {
+ 53 |     #pragma omp parallel for collapse(2) firstprivate(i)
+ 54 |     for (k = 0; k < N; ++k)
+ 55 |     for (j = 0; j < N; ++j)
+ 56 |     for (i = 0; i < N; ++i)
+ 57 |     {
+ 58 |         // cannot make ith dimentions parallel (i - 1) dependency
+ 59 |         double x = (double)i / (N - 1);
+ 60 |         double y = (double)j / (N - 1);
+ 61 |         double z = (double)k / (N - 1);
+ 62 |         double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
+ 63 |         if (!Active(i, j, k))
+ 64 |             A[k][j][i] = 0.1 + 0.25 * exp(-r2) * cos(z);
+ 65 |         else
+ 66 |             A[k][j][i] = 0.7 * (2.0 + sin(3.0 * z) + cos(x))
+ 67 |                         + 0.3 * A[k][j][i - 1];
+ 68 |     }
+ 69 | }
+ 70 | 
+ 71 | void relax(void)
+ 72 | {
+ 73 |     #pragma omp parallel reduction(max:eps)
+ 74 |     {
+ 75 |         int hyper = 0;
+ 76 |         for (hyper = 0; hyper < N + N + N; ++hyper) {
+ 77 |             #pragma omp for collapse(2) firstprivate(k)
+ 78 |             for (j = 1; j < N; j++)
+ 79 |             for (i = 1; i < N; i++)
+ 80 |             {
+ 81 |                 k = hyper - i - j;
+ 82 |                 if (!(0 <= k && k < N)) {
+ 83 |                     // there will be lots of reduntant iteration
+ 84 |                     continue;
+ 85 |                 }
+ 86 |                 double x, y, z, cx, cy, cz, old, b;
+ 87 |                 if (!Active(i, j, k)) continue;
+ 88 |                 x = (double)i / (N - 1);
+ 89 |                 y = (double)j / (N - 1);
+ 90 |                 z = (double)k / (N - 1);
+ 91 |                 cx = 1.0 + 0.1 * cos(x);
+ 92 |                 cy = 0.8 + 0.1 * sin(y);
+ 93 |                 cz = 0.6 + 0.1 * exp(-z);
+ 94 |                 old = A[k][j][i];
+ 95 |                 b = (cx * (A[k][j][i - 1] + A[k][j][i + 1])
+ 96 |                     + cy * (A[k][j - 1][i] + A[k][j + 1][i])
+ 97 |                     + cz * (A[k - 1][j][i] + A[k + 1][j][i])
+ 98 |                     + 0.4 * sin(z) * cos(x + y)) / (2.0 * (cx + cy + cz) + 0.4);
+ 99 |                 A[k][j][i] = old + 0.79 * (b - old);
+100 |                 eps = Max(eps, fabs(A[k][j][i] - old));
+101 |             }
+102 |         }
+103 |     }
+104 | }
+105 | 
+106 | double s = 0.;
+107 | void verify(void)
+108 | {
+109 |     // no data dependancy
+110 |     #pragma omp parallel for collapse(3) reduction(+:s)
+111 |     for (k = 0; k < N; k++)
+112 |     for (j = 0; j < N; j++)
+113 |     for (i = 0; i < N; i++)
+114 |         s += A[k][j][i] * (i + 1) * (j + 1) * (k + 1)
+115 |              / ((double)N * N * N);
+116 |     printf("S=%.12e\n", s);
+117 | }
+```
+
+### Снижение расходов на создание нитей (omp-hyperplane-thread-init) — ветка `reis-hyperplane-thread-init`
+
+```c
+  1 | #include <math.h>
+  2 | #include <stdlib.h>
+  3 | #include <stdio.h>
+  4 | 
+  5 | #define Max(a,b) ((a)>(b)?(a):(b))
+  6 | #ifndef N
+  7 | #define N (2*2*2*2*2*2+2)
+  8 | #endif
+  9 | #ifndef ITMAX
+ 10 | #define ITMAX 100
+ 11 | #endif
+ 12 | 
+ 13 | double maxeps = 1e-8;
+ 14 | int itmax = ITMAX;
+ 15 | int i, j, k;
+ 16 | double eps;
+ 17 | double A[N][N][N];
+ 18 | 
+ 19 | inline int Active(int i, int j, int k) {
+ 20 |     double x = (double)i / (N - 1);
+ 21 |     double y = (double)j / (N - 1);
+ 22 |     double z = (double)k / (N - 1);
+ 23 |     double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
+ 24 |     return i > 0 && j > 0 && k > 0 &&
+ 25 |         i < N - 1 && j < N - 1 && k < N - 1 &&
+ 26 |         r2 > 0.035 && r2 < 0.22 &&
+ 27 |         k > N / 5 && k < 4 * N / 5;
+ 28 | }
+ 29 | 
+ 30 | void init(void);
+ 31 | void relax(void);
+ 32 | void verify(void);
+ 33 | 
+ 34 | int main(void)
+ 35 | {
+ 36 |     eps = 0.;
+ 37 |     #pragma omp parallel
+ 38 |     {
+ 39 |         int it;
+ 40 |         int done = 0;
+ 41 |         init();
+ 42 |         for (it = 1; it <= itmax; it++)
+ 43 |         {
+ 44 |             relax();
+ 45 |             #pragma omp single copyprivate(done)
+ 46 |             {
+ 47 |                 printf("it=%4i   eps=%.12e\n", it, eps);
+ 48 |                 done = eps < maxeps;
+ 49 |                 eps = 0.;
+ 50 |             }
+ 51 |             if (done) break;
+ 52 |         }
+ 53 |         verify();
+ 54 |     }
+ 55 |     return 0;
+ 56 | }
+ 57 | 
+ 58 | void init(void)
+ 59 | {
+ 60 |     #pragma omp for collapse(2) firstprivate(i)
+ 61 |     for (k = 0; k < N; ++k)
+ 62 |     for (j = 0; j < N; ++j)
+ 63 |     for (i = 0; i < N; ++i)
+ 64 |     {
+ 65 |         // cannot make ith dimentions parallel (i - 1) dependency
+ 66 |         double x = (double)i / (N - 1);
+ 67 |         double y = (double)j / (N - 1);
+ 68 |         double z = (double)k / (N - 1);
+ 69 |         double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
+ 70 |         if (!Active(i, j, k))
+ 71 |             A[k][j][i] = 0.1 + 0.25 * exp(-r2) * cos(z);
+ 72 |         else
+ 73 |             A[k][j][i] = 0.7 * (2.0 + sin(3.0 * z) + cos(x))
+ 74 |                         + 0.3 * A[k][j][i - 1];
+ 75 |     }
+ 76 | }
+ 77 | 
+ 78 | void relax(void)
+ 79 | {
+ 80 |     {
+ 81 |         int hyper = 0;
+ 82 |         for (hyper = 0; hyper < N + N + N; ++hyper) {
+ 83 |             #pragma omp for collapse(2) firstprivate(k) reduction(max:eps)
+ 84 |             for (j = 1; j < N; j++)
+ 85 |             for (i = 1; i < N; i++)
+ 86 |             {
+ 87 |                 k = hyper - i - j;
+ 88 |                 if (!(0 <= k && k < N)) {
+ 89 |                     // there will be lots of reduntant iteration
+ 90 |                     continue;
+ 91 |                 }
+ 92 |                 double x, y, z, cx, cy, cz, old, b;
+ 93 |                 if (!Active(i, j, k)) continue;
+ 94 |                 x = (double)i / (N - 1);
+ 95 |                 y = (double)j / (N - 1);
+ 96 |                 z = (double)k / (N - 1);
+ 97 |                 cx = 1.0 + 0.1 * cos(x);
+ 98 |                 cy = 0.8 + 0.1 * sin(y);
+ 99 |                 cz = 0.6 + 0.1 * exp(-z);
+100 |                 old = A[k][j][i];
+101 |                 b = (cx * (A[k][j][i - 1] + A[k][j][i + 1])
+102 |                     + cy * (A[k][j - 1][i] + A[k][j + 1][i])
+103 |                     + cz * (A[k - 1][j][i] + A[k + 1][j][i])
+104 |                     + 0.4 * sin(z) * cos(x + y)) / (2.0 * (cx + cy + cz) + 0.4);
+105 |                 A[k][j][i] = old + 0.79 * (b - old);
+106 |                 eps = Max(eps, fabs(A[k][j][i] - old));
+107 |             }
+108 |         }
+109 |     }
+110 | }
+111 | 
+112 | double s = 0.;
+113 | void verify(void)
+114 | {
+115 |     // no data dependancy
+116 |     #pragma omp for collapse(3) reduction(+:s)
+117 |     for (k = 0; k < N; k++)
+118 |     for (j = 0; j < N; j++)
+119 |     for (i = 0; i < N; i++)
+120 |         s += A[k][j][i] * (i + 1) * (j + 1) * (k + 1)
+121 |              / ((double)N * N * N);
+122 |     #pragma omp single
+123 |     printf("S=%.12e\n", s);
+124 | }
+```
+
+### Раскладка массива по гиперплоскостям (omp-hyperplane-lauout-change-test) — ветка `reis-omp-hyperplane-lauout-change-test`
+
+```c
+  1 | #include <math.h>
+  2 | #include <stdlib.h>
+  3 | #include <stdio.h>
+  4 | 
+  5 | #define Max(a,b) ((a)>(b)?(a):(b))
+  6 | #define Min(a,b) ((a)<(b)?(a):(b))
+  7 | #ifndef N
+  8 | #define N (2*2*2*2*2*2+2)
+  9 | #endif
+ 10 | #ifndef ITMAX
+ 11 | #define ITMAX 100
+ 12 | #endif
+ 13 | 
+ 14 | double maxeps = 1e-8;
+ 15 | int itmax = ITMAX;
+ 16 | int i, j, k;
+ 17 | double eps;
+ 18 | double A[3*N][2*N][N];
+ 19 | 
+ 20 | inline int Active(int i, int j, int k) {
+ 21 |     double x = (double)i / (N - 1);
+ 22 |     double y = (double)j / (N - 1);
+ 23 |     double z = (double)k / (N - 1);
+ 24 |     double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
+ 25 |     return i > 0 && j > 0 && k > 0 &&
+ 26 |         i < N - 1 && j < N - 1 && k < N - 1 &&
+ 27 |         r2 > 0.035 && r2 < 0.22 &&
+ 28 |         k > N / 5 && k < 4 * N / 5;
+ 29 | }
+ 30 | 
+ 31 | void init(void);
+ 32 | void relax(void);
+ 33 | void verify(void);
+ 34 | 
+ 35 | int main(void)
+ 36 | {
+ 37 |     int it;
+ 38 |     {
+ 39 |         init();
+ 40 |         for (it = 1; it <= itmax; it++)
+ 41 |         {
+ 42 |             eps = 0.;
+ 43 |             relax();
+ 44 |             printf("it=%4i   eps=%.12e\n", it, eps);
+ 45 |             if (eps < maxeps) break;
+ 46 |         }
+ 47 |         verify();
+ 48 |     }
+ 49 |     return 0;
+ 50 | }
+ 51 | 
+ 52 | void init(void)
+ 53 | {
+ 54 |     #pragma omp parallel for collapse(2) firstprivate(i)
+ 55 |     for (k = 0; k < N; ++k)
+ 56 |     for (j = 0; j < N; ++j)
+ 57 |     for (i = 0; i < N; ++i)
+ 58 |     {
+ 59 |         int h = i + j + k;
+ 60 |         double x = (double)i / (N - 1);
+ 61 |         double y = (double)j / (N - 1);
+ 62 |         double z = (double)k / (N - 1);
+ 63 |         double r2 = (x-0.5)*(x-0.5) + (y-0.5)*(y-0.5);
+ 64 |         if (!Active(i, j, k))
+ 65 |             A[h][j][i] = 0.1 + 0.25 * exp(-r2) * cos(z);
+ 66 |         else
+ 67 |             A[h][j][i] = 0.7 * (2.0 + sin(3.0*z) + cos(x))
+ 68 |                        + 0.3 * A[h-1][j][i-1];   // (i-1,j,k) -> h-1
+ 69 |     }
+ 70 | }
+ 71 | 
+ 72 | void relax(void)
+ 73 | {
+ 74 |     #pragma omp parallel reduction(max:eps)
+ 75 |     {
+ 76 |         // активные ячейки: 1..N-2 по каждой оси, h от 3 до 3*(N-2)
+ 77 |         int h;
+ 78 |         for (h = 3; h <= 3*(N-2); ++h) {
+ 79 |             int jlo = Max(1,   h - 2*(N-2));
+ 80 |             int jhi = Min(N-2, h - 2);
+ 81 | 
+ 82 |             #pragma omp for schedule(static) firstprivate(i)
+ 83 |             for (j = jlo; j <= jhi; j++) {
+ 84 |                 int ilo = Max(1,   h - j - (N-2));
+ 85 |                 int ihi = Min(N-2, h - j - 1);
+ 86 |                 for (i = ilo; i <= ihi; i++) {
+ 87 |                     int k = h - i - j;
+ 88 |                     if (!Active(i, j, k)) continue;
+ 89 | 
+ 90 |                     double x = (double)i / (N-1);
+ 91 |                     double y = (double)j / (N-1);
+ 92 |                     double z = (double)k / (N-1);
+ 93 |                     double cx = 1.0 + 0.1 * cos(x);
+ 94 |                     double cy = 0.8 + 0.1 * sin(y);
+ 95 |                     double cz = 0.6 + 0.1 * exp(-z);
+ 96 | 
+ 97 |                     double old = A[h][j][i];
+ 98 |                     double b = (cx * (A[h-1][j][i-1] + A[h+1][j][i+1])
+ 99 |                               + cy * (A[h-1][j-1][i] + A[h+1][j+1][i])
+100 |                               + cz * (A[h-1][j][i]   + A[h+1][j][i])
+101 |                               + 0.4 * sin(z) * cos(x + y))
+102 |                               / (2.0 * (cx + cy + cz) + 0.4);
+103 |                     A[h][j][i] = old + 0.79 * (b - old);
+104 |                     eps = Max(eps, fabs(A[h][j][i] - old));
+105 |                 }
+106 |             }
+107 |             // неявный барьер в конце omp for
+108 |         }
+109 |     }
+110 | }
+111 | 
+112 | double s = 0.;
+113 | void verify(void)
+114 | {
+115 |     // no data dependancy
+116 |     #pragma omp parallel for collapse(3) reduction(+:s)
+117 |     for (k = 0; k < N; k++)
+118 |     for (j = 0; j < N; j++)
+119 |     for (i = 0; i < N; i++)
+120 |         s += A[k + i + j][j][i] * (i + 1) * (j + 1) * (k + 1)
+121 |              / ((double)N * N * N);
+122 |     printf("S=%.12e\n", s);
+123 | }
+```
+
+### Директива tasks (omp-hyperplane-tasks) — ветка `reis-omp-hyperplane-tasks`
+
+```c
+  1 | #include <math.h>
+  2 | #include <stdlib.h>
+  3 | #include <stdio.h>
+  4 | 
+  5 | #define Max(a,b) ((a)>(b)?(a):(b))
+  6 | #define Min(a,b) ((a)<(b)?(a):(b))
+  7 | #ifndef N
+  8 | #define N (2*2*2*2*2*2+2)
+  9 | #endif
+ 10 | #ifndef ITMAX
+ 11 | #define ITMAX 100
+ 12 | #endif
+ 13 | 
+ 14 | double maxeps = 1e-8;
+ 15 | int itmax = ITMAX;
+ 16 | int i, j, k;
+ 17 | double eps;
+ 18 | double A[3*N][2*N][N];
+ 19 | 
+ 20 | static inline int Active(int i, int j, int k) {
+ 21 |     double x = (double)i / (N - 1);
+ 22 |     double y = (double)j / (N - 1);
+ 23 |     double z = (double)k / (N - 1);
+ 24 |     double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
+ 25 |     return i > 0 && j > 0 && k > 0 &&
+ 26 |         i < N - 1 && j < N - 1 && k < N - 1 &&
+ 27 |         r2 > 0.035 && r2 < 0.22 &&
+ 28 |         k > N / 5 && k < 4 * N / 5;
+ 29 | }
+ 30 | 
+ 31 | void init(void);
+ 32 | void relax(void);
+ 33 | void verify(void);
+ 34 | 
+ 35 | int main(void)
+ 36 | {
+ 37 |     int it;
+ 38 |     #pragma omp parallel
+ 39 |     #pragma omp single
+ 40 |     {
+ 41 |         init();
+ 42 |         for (it = 1; it <= itmax; it++)
+ 43 |         {
+ 44 |             eps = 0.;
+ 45 |             relax();
+ 46 |             printf("it=%4i   eps=%.12e\n", it, eps);
+ 47 |             if (eps < maxeps) break;
+ 48 |         }
+ 49 |     }
+ 50 | 
+ 51 |     verify();
+ 52 |     return 0;
+ 53 | }
+ 54 | 
+ 55 | void init(void)
+ 56 | {
+ 57 |     #pragma omp taskloop collapse(2) \
+ 58 |         default(none) shared(A) firstprivate(i) 
+ 59 |     for (k = 0; k < N; ++k)
+ 60 |     for (j = 0; j < N; ++j)
+ 61 |     for (i = 0; i < N; ++i)
+ 62 |     {
+ 63 |         int h = i + j + k;
+ 64 |         double x = (double)i / (N - 1);
+ 65 |         double y = (double)j / (N - 1);
+ 66 |         double z = (double)k / (N - 1);
+ 67 |         double r2 = (x-0.5)*(x-0.5) + (y-0.5)*(y-0.5);
+ 68 |         if (!Active(i, j, k))
+ 69 |             A[h][j][i] = 0.1 + 0.25 * exp(-r2) * cos(z);
+ 70 |         else
+ 71 |             A[h][j][i] = 0.7 * (2.0 + sin(3.0*z) + cos(x))
+ 72 |                     + 0.3 * A[h-1][j][i-1];   // (i-1,j,k) -> h-1
+ 73 |     }
+ 74 |     #pragma omp taskwait
+ 75 | }
+ 76 | 
+ 77 | void relax(void)
+ 78 | {
+ 79 |     {
+ 80 |         // активные ячейки: 1..N-2 по каждой оси, h от 3 до 3*(N-2)
+ 81 |         int h;
+ 82 |         for (h = 3; h <= 3*(N-2); ++h) {
+ 83 |             int jlo = Max(1,   h - 2*(N-2));
+ 84 |             int jhi = Min(N-2, h - 2);
+ 85 | 
+ 86 |             for (j = jlo; j <= jhi; j++) {
+ 87 |                 int ilo = Max(1,   h - j - (N-2));
+ 88 |                 int ihi = Min(N-2, h - j - 1);
+ 89 |                 if (ilo > ihi) continue;
+ 90 |                 int len = ihi - ilo + 1;
+ 91 | 
+ 92 |                 #pragma omp task firstprivate(h, j, i, ilo, ihi) \
+ 93 |                     depend(in: A[h-1][j][0], A[h-1][j-1][0]) \
+ 94 |                     depend(inout: A[h][j][0])
+ 95 |                 {
+ 96 |                     double loc = 0.;
+ 97 |                     for (i = ilo; i <= ihi; i++) {
+ 98 |                         int k = h - i - j;
+ 99 |                         if (!Active(i, j, k)) continue;
+100 | 
+101 |                         double x = (double)i / (N-1);
+102 |                         double y = (double)j / (N-1);
+103 |                         double z = (double)k / (N-1);
+104 |                         double cx = 1.0 + 0.1 * cos(x);
+105 |                         double cy = 0.8 + 0.1 * sin(y);
+106 |                         double cz = 0.6 + 0.1 * exp(-z);
+107 | 
+108 |                         double old = A[h][j][i];
+109 |                         double b = (cx * (A[h-1][j][i-1] + A[h+1][j][i+1])
+110 |                                 + cy * (A[h-1][j-1][i] + A[h+1][j+1][i])
+111 |                                 + cz * (A[h-1][j][i]   + A[h+1][j][i])
+112 |                                 + 0.4 * sin(z) * cos(x + y))
+113 |                                 / (2.0 * (cx + cy + cz) + 0.4);
+114 |                         A[h][j][i] = old + 0.79 * (b - old);
+115 |                         loc = Max(loc, fabs(A[h][j][i] - old));
+116 |                     }
+117 |                     #pragma omp critical(eps_upd)
+118 |                     eps = Max(eps, loc);
+119 |                 }
+120 |             }
+121 |             // неявный барьер в конце omp for
+122 |         }
+123 |     }
+124 | 
+125 |     #pragma omp taskwait
+126 | }
+127 | 
+128 | double s = 0.;
+129 | void verify(void)
+130 | {
+131 |     // no data dependancy
+132 |     #pragma omp parallel for collapse(3) reduction(+:s)
+133 |     for (k = 0; k < N; k++)
+134 |     for (j = 0; j < N; j++)
+135 |     for (i = 0; i < N; i++)
+136 |         s += A[k + i + j][j][i] * (i + 1) * (j + 1) * (k + 1)
+137 |             / ((double)N * N * N);
+138 |     printf("S=%.12e\n", s);
+139 | }
+```
+
+<!-- CODE-APPENDIX:END -->
+
+# Часть 2. Параллельная версия на MPI (в разработке)
+
+_Раздел будет дополнен по мере выполнения второй части лабораторной работы._
+
+## Декомпозиция и обмен данными
+
+_Схема распараллеливания: декомпозиция трёхмерной матрицы между процессами, обмен граничными слоями (MPI_Isend/MPI_Irecv + MPI_Waitall), редукция eps между процессами._
+
+## Замеры производительности и масштабируемость
+
+_Температурные карты и графики масштабируемости MPI-версии — по аналогии с частью 1 (OpenMP)._
