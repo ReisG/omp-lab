@@ -2,7 +2,9 @@
 # ============================================================
 # Прогон MPI-версии на суперкомпьютере Polus (LSF).
 # Запускается на логин-узле Polus из корня репозитория:
-#   ./mpi/runner-mpi.sh mpi_scaling_test
+#   ./mpi/runner-mpi.sh mpi_scaling_test                 # берёт mpi/main.c
+#   ./mpi/runner-mpi.sh my_exp my-mpi/main.c             # свой файл программы
+# (путь ко второму аргументу — относительно корня репозитория или абсолютный)
 #
 # По аналогии с runner.sh: компиляция под каждое N на логин-узле,
 # постановка задач в очередь через bsub, замер внешнего wall-clock
@@ -45,7 +47,15 @@ REPO_DIR="$(dirname "$SCRIPT_DIR")"
 cd "$REPO_DIR"
 
 EXP_NAME="${1:-mpi_$(date +%Y%m%d_%H%M%S)}"
-SRC_FILE="$SCRIPT_DIR/main.c"
+# Исходный файл программы: второй аргумент (путь от корня репозитория
+# или абсолютный), по умолчанию — mpi/main.c
+SRC_FILE="${2:-$SCRIPT_DIR/main.c}"
+if [ ! -f "$SRC_FILE" ]; then
+    echo "ОШИБКА: исходник '$SRC_FILE' не найден (запускай из корня репозитория" >&2
+    echo "или укажи абсолютный путь вторым аргументом)." >&2
+    exit 2
+fi
+echo "Исходник: $SRC_FILE"
 CC="${MPICC:-mpicc}"
 CFLAGS="-O3 -Wall"
 MPIRUN="${MPIRUN:-mpirun}"

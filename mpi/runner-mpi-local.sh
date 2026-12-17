@@ -20,7 +20,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPT_DIR")"
 
 EXP_NAME="${1:-mpi_local_$(date +%Y%m%d_%H%M%S)}"
-SRC_FILE="$SCRIPT_DIR/main.c"
+# Исходный файл программы: второй аргумент (или путь от корня репозитория),
+# по умолчанию — mpi/main.c
+SRC_FILE="${2:-$SCRIPT_DIR/main.c}"
+if [ ! -f "$SRC_FILE" ]; then
+    echo "ОШИБКА: исходник '$SRC_FILE' не найден." >&2
+    exit 2
+fi
+echo "Исходник: $SRC_FILE"
 CFLAGS="-O3 -Wall"
 
 # Определение MPI-тулчейна: mpicc -> системный gcc + libmpi из conda
