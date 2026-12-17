@@ -18,11 +18,18 @@ MPICC  ?= mpicc
 CFLAGS ?= -O3 -Wall
 MPIFLAGS ?=
 
+# OPT=1 добавляет -DCOEFF_TABLES (макрос включает таблицы коэффициентов).
+# Внимание: -DCOEFF_TABLES=0 — НЕ то же самое, что отсутствие макроса;
+# main.c в таком случае откажется собираться.
+TABLES_FLAG := $(if $(filter 1,$(OPT)),-DCOEFF_TABLES,)
+
 .PHONY: all clean
 all: prog
 
+#MPIFLAGS содержит и -I/-L (компиляция), и -lmpi/-lm (ссылка); флаги
+#библиотек должны идти ПОСЛЕ исходника, поэтому MPIFLAGS — в самом конце.
 prog: main.c
-	$(MPICC) $(CFLAGS) -DN=$(N) -DITMAX=$(ITMAX) -DCOEFF_TABLES=$(OPT) $(MPIFLAGS) -o prog
+	$(MPICC) $(CFLAGS) -DN=$(N) -DITMAX=$(ITMAX) $(TABLES_FLAG) -o prog main.c $(MPIFLAGS)
 
 clean:
 	rm -f prog prog_*

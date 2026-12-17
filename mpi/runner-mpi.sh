@@ -44,6 +44,11 @@ CFLAGS="-O3 -Wall"
 MPIRUN="${MPIRUN:-mpirun}"
 MPIRUN_FLAGS="${MPIRUN_FLAGS:--np}"
 COEFF_TABLES="${COEFF_TABLES:-0}"
+# 1 -> добавить -DCOEFF_TABLES; 0 -> макрос не определять вовсе
+TABLES_FLAG=""
+if [ "$COEFF_TABLES" = "1" ]; then
+    TABLES_FLAG="-DCOEFF_TABLES"
+fi
 
 if ! command -v "$CC" >/dev/null 2>&1; then
     echo "ОШИБКА: компилятор '$CC' не найден. На Polus загрузите модуль MPI" >&2
@@ -112,7 +117,7 @@ for N in "${N_LIST[@]}"; do
     BIN="$BIN_DIR/prog_N${N}_opt${COEFF_TABLES}"
     echo "Компилирую N=$N -> $BIN"
     # shellcheck disable=SC2086
-    "$CC" $CFLAGS -DCOEFF_TABLES="$COEFF_TABLES" -DN="$N" "$SRC_FILE" -o "$BIN"
+    "$CC" $CFLAGS $TABLES_FLAG -DN="$N" "$SRC_FILE" -o "$BIN"
 done
 
 # 2. Постановка задач в очередь

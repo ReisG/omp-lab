@@ -44,6 +44,11 @@ if [ -z "$CC" ]; then
 fi
 [ -n "$MPIRUN" ] || MPIRUN="mpirun"
 COEFF_TABLES="${COEFF_TABLES:-0}"
+# 1 -> добавить -DCOEFF_TABLES; 0 -> макрос не определять вовсе
+TABLES_FLAG=""
+if [ "$COEFF_TABLES" = "1" ]; then
+    TABLES_FLAG="-DCOEFF_TABLES"
+fi
 
 # Перебираемые параметры
 N_LIST=(30 50 70 90 100 200)
@@ -64,7 +69,7 @@ for N in "${N_LIST[@]}"; do
     BIN="$BIN_DIR/prog_N${N}_opt${COEFF_TABLES}"
     echo "Компилирую N=$N -> $BIN"
     # shellcheck disable=SC2086
-    "$CC" $CFLAGS -DCOEFF_TABLES="$COEFF_TABLES" -DN="$N" "$SRC_FILE" -o "$BIN" $MPI_CFLAGS
+    "$CC" $CFLAGS $TABLES_FLAG -DN="$N" "$SRC_FILE" -o "$BIN" $MPI_CFLAGS
 done
 
 # 2. Локальный запуск и замер времени

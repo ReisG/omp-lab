@@ -31,15 +31,30 @@
  * plane(k - k0 + 1)[j][i]; самое быстрое измерение i — непрерывно
  * (как в simple-optimize версии OpenMP).
  *
- * COEFF_TABLES: коэффициенты cx(i), cy(j), cz(k), sin(z) и компоненты
- * инициализации не зависят от итераций и могут быть вычислены один раз
- * в таблицы. При COEFF_TABLES=1 результат остаётся ПОБИТОВО ТЕМ ЖЕ
- * (те же double-значения, тот же порядок операций в формулах), но из
- * внутреннего цикла исчезают 2-4 транцендентные функции на ячейку.
- * По умолчанию 0 — «верная» параллелизация исходной программы;
- * 1 — оптимизированный вариант для сравнения (п.5б задания).
+ * --------------------------------------------------------------------
+ * Функции-коэффициенты и макрос COEFF_TABLES.
  *
- * Сборка:   mpicc -O3 -DN=<N> [-DCOEFF_TABLES=1] main.c -o prog -lm
+ * Все вычисления коэффициентов (cx(i), cy(j), cz(k), sin(z), cos(x+y)
+ * и составляющие инициализации exp(-r2), cos(z), sin(3z), cos(x))
+ * обёрнуты в inline-функции cx_of/cy_of/cz_of/...; циклы программы
+ * вызывают только обёртки и не знают, откуда берутся значения.
+ *
+ * Макрос COEFF_TABLES выбирает реализацию обёрток:
+ *   - макрос ОПРЕДЕЛЁН  (-DCOEFF_TABLES): значения один раз
+ *     предподсчитаны в статические таблицы T_cx, T_cy, ... (их
+ *     объявление и заполнение coeff_tables_build существуют только
+ *     в этой ветке), обёртки просто читают таблицы;
+ *   - макрос НЕ определён: обёртки вычисляют sin/cos/exp напрямую,
+ *     ровно как в исходной последовательной программе.
+ *
+ * В обоих вариантах обёртки возвращают побитово одинаковые значения
+ * (выражения те же, число вычислений другое), поэтому вывод программы
+ * (трасса eps и S) от макроса не зависит — это проверяет
+ * check_correctness.sh. Для включения таблиц компилируйте с
+ * -DCOEFF_TABLES (без значения; -DCOEFF_TABLES=0 запретит сборкой).
+ * --------------------------------------------------------------------
+ *
+ * Сборка:   mpicc -O3 -DN=<N> [-DCOEFF_TABLES] main.c -o prog -lm
  * Запуск:   mpirun -np <P> ./prog     (требуется P <= N)
  * Вывод:    трасса it/eps и строка S= в том же формате, что и у
  *           последовательной версии, плюс строка "# MPI meta:" с внутренним
@@ -52,7 +67,6 @@
 #include <string.h>
 #include <mpi.h>
 
-#define Max(a,b) ((a)>(b)?(a):(b))
 #ifndef N
 #define N (2*2*2*2*2*2+2)
 #endif
@@ -62,8 +76,11 @@
 #ifndef WEIGHT_ACTIVE
 #define WEIGHT_ACTIVE 1000   /* вес активной плоскости при распределении k */
 #endif
-#ifndef COEFF_TABLES
-#define COEFF_TABLES 0       /* 1 — таблицы коэффициентов (побитово тот же результат) */
+
+#ifdef COEFF_TABLES
+#if COEFF_TABLES + 0 == 0
+#error "COEFF_TABLES=0 не отключает таблицы: чтобы отключить, вовсе убери -DCOEFF_TABLES из командной строки"
+#endif
 #endif
 
 #define NN ((size_t)N * (size_t)N)
@@ -78,6 +95,107 @@ static inline int Active(int i, int j, int k) {
         r2 > 0.035 && r2 < 0.22 &&
         k > N / 5 && k < 4 * N / 5;
 }
+
+/* ====================================================================
+ * Обёртки функций-коэффициентов. Тело программы вызывает только их.
+ * cos(x+y) одинаков в обоих вариантах (таблицы для него нет).
+ * ==================================================================== */
+static inline double cosxy_of(int i, int j)
+{
+    double x = (double)i / (N - 1);
+    double y = (double)j / (N - 1);
+    return cos(x + y);
+}
+
+#ifdef COEFF_TABLES
+/* ---- ветка «таблицы»: статические массивы существуют только здесь ---- */
+
+static double T_cx[N], T_cy[N], T_cz[N], T_sinz[N];
+static double T_cosz[N], T_sin3z[N], T_cosx[N];
+static double T_er2[N * N];
+
+/* единственный вызов из main: один раз заполняет все таблицы */
+static void coeff_tables_build(void)
+{
+    for (int t = 0; t < N; t++) {
+        double v = (double)t / (N - 1);
+        T_cx[t]     = 1.0 + 0.1 * cos(v);
+        T_cy[t]     = 0.8 + 0.1 * sin(v);
+        T_cz[t]     = 0.6 + 0.1 * exp(-v);
+        T_sinz[t]   = sin(v);
+        T_cosz[t]   = cos(v);
+        T_sin3z[t]  = sin(3.0 * v);
+        T_cosx[t]   = cos(v);
+    }
+    for (int j = 0; j < N; j++) {
+        double y = (double)j / (N - 1);
+        for (int i = 0; i < N; i++) {
+            double x = (double)i / (N - 1);
+            double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
+            T_er2[j * N + i] = exp(-r2);
+        }
+    }
+}
+
+static inline double cx_of(int i)         { return T_cx[i]; }
+static inline double cy_of(int j)         { return T_cy[j]; }
+static inline double cz_of(int k)         { return T_cz[k]; }
+static inline double sinz_of(int k)       { return T_sinz[k]; }
+static inline double cosz_of(int k)       { return T_cosz[k]; }
+static inline double sin3z_of(int k)      { return T_sin3z[k]; }
+static inline double cosx_of(int i)       { return T_cosx[i]; }
+static inline double er2_of(int i, int j) { return T_er2[j * N + i]; }
+
+#else
+/* ---- ветка «напрямую»: те же формулы, что в исходной программе ---- */
+
+/* нечего предподсчитывать — пустая заглушка, чтобы вызов в main
+   оставался безусловным */
+static void coeff_tables_build(void) { }
+
+static inline double cx_of(int i)
+{
+    double x = (double)i / (N - 1);
+    return 1.0 + 0.1 * cos(x);
+}
+static inline double cy_of(int j)
+{
+    double y = (double)j / (N - 1);
+    return 0.8 + 0.1 * sin(y);
+}
+static inline double cz_of(int k)
+{
+    double z = (double)k / (N - 1);
+    return 0.6 + 0.1 * exp(-z);
+}
+static inline double sinz_of(int k)
+{
+    double z = (double)k / (N - 1);
+    return sin(z);
+}
+static inline double cosz_of(int k)
+{
+    double z = (double)k / (N - 1);
+    return cos(z);
+}
+static inline double sin3z_of(int k)
+{
+    double z = (double)k / (N - 1);
+    return sin(3.0 * z);
+}
+static inline double cosx_of(int i)
+{
+    double x = (double)i / (N - 1);
+    return cos(x);
+}
+static inline double er2_of(int i, int j)
+{
+    double x = (double)i / (N - 1);
+    double y = (double)j / (N - 1);
+    double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
+    return exp(-r2);
+}
+#endif /* COEFF_TABLES */
 
 /*
  * Обмен гало-плоскостями. buf — буфер, у которого плоскость 1 это k0,
@@ -168,40 +286,8 @@ int main(int argc, char **argv)
     memset(cur, 0, nplanes * NN * sizeof(double));
     memset(nxt, 0, nplanes * NN * sizeof(double));
 
-#if COEFF_TABLES
-    /* Таблицы коэффициентов: значения те же самые, что и в «верной» версии,
-     * поэтому результат вычислений побитово не меняется. */
-    double *tcx  = (double *)malloc((size_t)N * sizeof(double));  /* 1.0+0.1*cos(x) */
-    double *tcy  = (double *)malloc((size_t)N * sizeof(double));  /* 0.8+0.1*sin(y) */
-    double *tcz  = (double *)malloc((size_t)N * sizeof(double));  /* 0.6+0.1*exp(-z) */
-    double *tsz  = (double *)malloc((size_t)N * sizeof(double));  /* sin(z)          */
-    double *tcosz = (double *)malloc((size_t)N * sizeof(double)); /* cos(z), init    */
-    double *tsin3z = (double *)malloc((size_t)N * sizeof(double));/* sin(3z), init   */
-    double *tcosx = (double *)malloc((size_t)N * sizeof(double)); /* cos(x), init    */
-    double *teR2 = (double *)malloc(NN * sizeof(double));         /* exp(-r2), init  */
-    if (!tcx || !tcy || !tcz || !tsz || !tcosz || !tsin3z || !tcosx || !teR2) {
-        fprintf(stderr, "MPI: не хватило памяти под таблицы на ранге %d\n", rank);
-        MPI_Abort(MPI_COMM_WORLD, 2);
-    }
-    for (int t = 0; t < N; t++) {
-        double v = (double)t / (N - 1);
-        tcx[t]   = 1.0 + 0.1 * cos(v);
-        tcy[t]   = 0.8 + 0.1 * sin(v);
-        tcz[t]   = 0.6 + 0.1 * exp(-v);
-        tsz[t]   = sin(v);
-        tcosz[t] = cos(v);
-        tsin3z[t] = sin(3.0 * v);
-        tcosx[t] = cos(v);
-    }
-    for (int j = 0; j < N; j++) {
-        double y = (double)j / (N - 1);
-        for (int i = 0; i < N; i++) {
-            double x = (double)i / (N - 1);
-            double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
-            teR2[(size_t)j * N + i] = exp(-r2);
-        }
-    }
-#endif
+    /* с COEFF_TABLES заполняет статические таблицы; иначе — пустая заглушка */
+    coeff_tables_build();
 
     double t_start = MPI_Wtime();
 
@@ -211,35 +297,15 @@ int main(int argc, char **argv)
     for (int k = k0; k < k1; k++) {
         int lk = k - k0 + 1;
         double *pl = PLANE(cur, lk);
-#if COEFF_TABLES
-        double cosz = tcosz[k], sin3z = tsin3z[k];
-#else
-        double z = (double)k / (N - 1);
-        double cosz = cos(z), sin3z = sin(3.0 * z);
-#endif
+        double cosz = cosz_of(k);
+        double sin3z = sin3z_of(k);
         for (int j = 0; j < N; j++) {
             double *row = pl + (size_t)j * N;
-#if !COEFF_TABLES
-            double y = (double)j / (N - 1);
-#endif
             for (int i = 0; i < N; i++) {
-                if (!Active(i, j, k)) {
-#if COEFF_TABLES
-                    double er2 = teR2[(size_t)j * N + i];
-#else
-                    double x = (double)i / (N - 1);
-                    double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
-                    double er2 = exp(-r2);
-#endif
-                    row[i] = 0.1 + 0.25 * er2 * cosz;
-                } else {
-#if COEFF_TABLES
-                    row[i] = 0.7 * (2.0 + sin3z + tcosx[i]) + 0.3 * row[i - 1];
-#else
-                    double x = (double)i / (N - 1);
-                    row[i] = 0.7 * (2.0 + sin3z + cos(x)) + 0.3 * row[i - 1];
-#endif
-                }
+                if (!Active(i, j, k))
+                    row[i] = 0.1 + 0.25 * er2_of(i, j) * cosz;
+                else
+                    row[i] = 0.7 * (2.0 + sin3z + cosx_of(i)) + 0.3 * row[i - 1];
             }
         }
     }
@@ -264,25 +330,15 @@ int main(int argc, char **argv)
             /* на плоскостях вне активной полосы активных ячеек нет */
             if (k <= N / 5 || k >= 4 * N / 5) continue;
 
-#if COEFF_TABLES
-            double cz = tcz[k], sz = tsz[k];
-#else
-            double z = (double)k / (N - 1);
-            double cz = 0.6 + 0.1 * exp(-z);
-            double sz = sin(z);
-#endif
+            double cz = cz_of(k);
+            double sz = sinz_of(k);
             const double *Pm = PLANE(cur, lk - 1);   /* плоскость k-1 */
             const double *P0 = PLANE(cur, lk);       /* плоскость k   */
             const double *Pp = PLANE(cur, lk + 1);   /* плоскость k+1 */
             double *Out = PLANE(nxt, lk);
 
             for (int j = 1; j < N - 1; j++) {
-                double y = (double)j / (N - 1);
-#if COEFF_TABLES
-                double cy = tcy[j];
-#else
-                double cy = 0.8 + 0.1 * sin(y);
-#endif
+                double cy = cy_of(j);
                 const double *rjm = P0 + (size_t)(j - 1) * N;
                 const double *r0  = P0 + (size_t)j * N;
                 const double *rjp = P0 + (size_t)(j + 1) * N;
@@ -293,17 +349,12 @@ int main(int argc, char **argv)
                 for (int i = 1; i < N - 1; i++) {
                     if (!Active(i, j, k)) continue;
 
-                    double x = (double)i / (N - 1);
-#if COEFF_TABLES
-                    double cx = tcx[i];
-#else
-                    double cx = 1.0 + 0.1 * cos(x);
-#endif
+                    double cx = cx_of(i);
                     double old = r0[i];
                     double b = (cx * (r0[i - 1] + r0[i + 1])
                             + cy * (rjm[i] + rjp[i])
                             + cz * (rmm[i] + rmp[i])
-                            + 0.4 * sz * cos(x + y))
+                            + 0.4 * sz * cosxy_of(i, j))
                             / (2.0 * (cx + cy + cz) + 0.4);
                     double nv = old + 0.79 * (b - old);
                     ro[i] = nv;
@@ -357,10 +408,6 @@ int main(int argc, char **argv)
                size, itmax, iters, t_max);
     }
 
-#if COEFF_TABLES
-    free(tcx); free(tcy); free(tcz); free(tsz);
-    free(tcosz); free(tsin3z); free(tcosx); free(teR2);
-#endif
     free(cut);
     free(cur);
     free(nxt);

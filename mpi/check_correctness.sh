@@ -73,13 +73,13 @@ for N in $N_LIST; do
     echo "===================== N=$N ====================="
     P_MAX=$(( N < 4 ? N : 4 ))
 
-    # --- сборка ---
+    # --- сборка (COEFF_TABLES: определён -> таблицы, не определён -> напрямую)
     gcc -O2 -DN=$N "$BUILD/baseline.c" -o "$BUILD/base_N$N" -lm || exit 2
     gcc -O2 -DITMAX=$CONV_ITMAX -DN=$N "$BUILD/baseline.c" -o "$BUILD/base_conv_N$N" -lm || exit 2
-    $CC_MPI -O3 -Wall -DCOEFF_TABLES=0 -DN=$N "$REPO/mpi/main.c" $EXTRA_FLAGS -o "$BUILD/faith_N$N" || exit 2
-    $CC_MPI -O3 -Wall -DCOEFF_TABLES=1 -DN=$N "$REPO/mpi/main.c" $EXTRA_FLAGS -o "$BUILD/tab_N$N" || exit 2
-    $CC_MPI -O3 -Wall -DCOEFF_TABLES=0 -DITMAX=$CONV_ITMAX -DN=$N "$REPO/mpi/main.c" $EXTRA_FLAGS -o "$BUILD/faith_conv_N$N" || exit 2
-    $CC_MPI -O3 -Wall -DCOEFF_TABLES=1 -DITMAX=$CONV_ITMAX -DN=$N "$REPO/mpi/main.c" $EXTRA_FLAGS -o "$BUILD/tab_conv_N$N" || exit 2
+    $CC_MPI -O3 -Wall -DN=$N "$REPO/mpi/main.c" $EXTRA_FLAGS -o "$BUILD/faith_N$N" || exit 2
+    $CC_MPI -O3 -Wall -DCOEFF_TABLES -DN=$N "$REPO/mpi/main.c" $EXTRA_FLAGS -o "$BUILD/tab_N$N" || exit 2
+    $CC_MPI -O3 -Wall -DITMAX=$CONV_ITMAX -DN=$N "$REPO/mpi/main.c" $EXTRA_FLAGS -o "$BUILD/faith_conv_N$N" || exit 2
+    $CC_MPI -O3 -Wall -DCOEFF_TABLES -DITMAX=$CONV_ITMAX -DN=$N "$REPO/mpi/main.c" $EXTRA_FLAGS -o "$BUILD/tab_conv_N$N" || exit 2
 
     # --- прогон ---
     "$BUILD/base_N$N" > "$BUILD/base_N$N.out" 2>&1
