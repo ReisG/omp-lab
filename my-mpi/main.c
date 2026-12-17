@@ -1,205 +1,248 @@
 #include <math.h>
 #include <stdlib.h>
 #include <stdio.h>
-
-// MPI section
 #include <mpi.h>
-int rank, worldsize;
-// -------------
 
-#define Max(a,b) ((a)>(b)?(a):(b))
+#define Max(a, b) ((a) > (b) ? (a) : (b))
+
 #ifndef N
-#define N (2*2*2*2*2*2+2)
+#define N (2 * 2 * 2 * 2 * 2 * 2 + 2)
 #endif
 #ifndef ITMAX
 #define ITMAX 100
 #endif
 
-double maxeps = 1e-8;
-int itmax = ITMAX;
-int i, j, k;
-double eps;
-// A[k][j][i]
-// double A[N][N][N];
-double **A; // A[k_i][j][i]
-#define index(A, j, i) ((A)[(j) * N + (i)])
-#define AAccess(k, j, i) (index(A[k / worldsize], j, i))
-
+int rank, worldsize;
 int box_amount;
 
-inline int Active(int i, int j, int k) {
+double maxeps = 1e-8;
+int itmax = ITMAX;
+double eps;
+
+// Локальные слои процесса: A[k / worldsize][j * N + i]
+double **A = NULL;
+// Правые призрачные слои (k + 1): инициализируются локально, обновляются на месте через MPI_Irecv
+double **right_ghost = NULL;
+// Неизменная граница k = 0 (нужна только владельцу k = 1, т.е. rank == 1)
+double *slice_zero = NULL;
+// Массив запросов для неблокирующих обменов одной итерации
+MPI_Request *reqs = NULL;
+
+#define index(arr, j, i) ((arr)[(j) * N + (i)])
+#define AAccess(k, j, i) (index(A[(k) / worldsize], j, i))
+
+static inline int Active(int i, int j, int k)
+{
     double x = (double)i / (N - 1);
     double y = (double)j / (N - 1);
-    double z = (double)k / (N - 1);
     double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
     return i > 0 && j > 0 && k > 0 &&
-        i < N - 1 && j < N - 1 && k < N - 1 &&
-        r2 > 0.035 && r2 < 0.22 &&
-        k > N / 5 && k < 4 * N / 5;
+           i < N - 1 && j < N - 1 && k < N - 1 &&
+           r2 > 0.035 && r2 < 0.22 &&
+           k > N / 5 && k < 4 * N / 5;
 }
 
+static void init_slice(double *slice, int k);
+static inline double update_row(int k, int j, const double *left, const double *right);
 void init(void);
 void relax(void);
 void verify(void);
 
 int main(int argc, char **argv)
 {
-    // Initing MPI
     MPI_Init(&argc, &argv);
-
-    // getting current proccess id and nubmer of proccesses run
     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
     MPI_Comm_size(MPI_COMM_WORLD, &worldsize);
 
-    // maintaining needed part of array only
-    // in proccess that uses it regularly
-    // so we need to maintain local memory for that
-    // we will allocate it
+    box_amount = (N / worldsize) + (N % worldsize > rank ? 1 : 0);
 
-    // how many data boxes I have to maintain
-    // in this proccess
-    int box_amount = (N / worldsize) + (N % worldsize > rank);
-    // this boxes are of size N
-    A = calloc(box_amount, sizeof(*A));
-    // I intentinally don't use non-continuous memory segment
-    // to ease OS burden to find me big continuous memory segment
-    // They are not going to be used one after another
-    // so cache doesn't help here
-    for (i = 0; i < box_amount; ++i) {
-        A = calloc(N * N, sizeof(**A));
+    if (box_amount > 0) {
+        A = calloc((size_t)box_amount, sizeof(*A));
+        for (int b = 0; b < box_amount; ++b) {
+            A[b] = calloc((size_t)N * N, sizeof(**A));
+        }
+
+        if (worldsize > 1 && N > 2) {
+            right_ghost = calloc((size_t)box_amount, sizeof(*right_ghost));
+            for (int k = rank; k < N; k += worldsize) {
+                if (k >= 1 && k <= N - 2) {
+                    right_ghost[k / worldsize] = calloc((size_t)N * N, sizeof(**right_ghost));
+                }
+            }
+            if (rank == 1) {
+                slice_zero = calloc((size_t)N * N, sizeof(*slice_zero));
+            }
+            // На каждую внутреннюю строку каждого слоя максимум 3 запроса:
+            // 1 MPI_Irecv (right_ghost) + 2 MPI_Isend (вправо и влево)
+            reqs = malloc((size_t)3 * box_amount * (N - 2) * sizeof(*reqs));
+        }
     }
 
-    int it;
     init();
-    for (it = 1; it <= itmax; it++)
-    {
-        eps = 0.;
+
+    for (int it = 1; it <= itmax; it++) {
         relax();
-        printf("it=%4i   eps=%.12e\n", it, eps);
+        if (rank == 0) {
+            printf("it=%4i   eps=%.12e\n", it, eps);
+        }
         if (eps < maxeps) break;
     }
+
     verify();
-    
-    // finalizing MPI sessision
+
+    if (A) {
+        for (int b = 0; b < box_amount; ++b) free(A[b]);
+        free(A);
+    }
+    if (right_ghost) {
+        for (int b = 0; b < box_amount; ++b) free(right_ghost[b]);
+        free(right_ghost);
+    }
+    free(slice_zero);
+    free(reqs);
+
     MPI_Finalize();
     return 0;
 }
 
-/*
-    Just initing array. No sync needed
-    store information in own processes memeory
-*/
+static void init_slice(double *slice, int k)
+{
+    double z = (double)k / (N - 1);
+    for (int j = 0; j < N; j++) {
+        double y = (double)j / (N - 1);
+        for (int i = 0; i < N; i++) {
+            double x = (double)i / (N - 1);
+            double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
+            if (!Active(i, j, k))
+                index(slice, j, i) = 0.1 + 0.25 * exp(-r2) * cos(z);
+            else
+                index(slice, j, i) = 0.7 * (2.0 + sin(3.0 * z) + cos(x))
+                                   + 0.3 * index(slice, j, i - 1);
+        }
+    }
+}
+
 void init(void)
 {
-    for (k = rank; k < N; k += worldsize)
-    for (j = 0; j < N; j++)
-    for (i = 0; i < N; i++)
-    {
-        double x = (double)i / (N - 1);
-        double y = (double)j / (N - 1);
-        double z = (double)k / (N - 1);
-        double r2 = (x - 0.5) * (x - 0.5) + (y - 0.5) * (y - 0.5);
-        if (!Active(i, j, k))
-            AAccess(k, j, i) = 0.1 + 0.25 * exp(-r2) * cos(z);
-        else
-            AAccess(k, j, i) = 0.7 * (2.0 + sin(3.0 * z) + cos(x))
-                        + 0.3 * AAccess(k, j, i - 1);
+    for (int k = rank; k < N; k += worldsize) {
+        int loc = k / worldsize;
+        init_slice(A[loc], k);
+        if (worldsize > 1 && k >= 1 && k <= N - 2) {
+            init_slice(right_ghost[loc], k + 1);
+        }
     }
+    if (worldsize > 1 && N > 2 && rank == 1) {
+        init_slice(slice_zero, 0);
+    }
+}
+
+static inline double update_row(int k, int j, const double *left, const double *right)
+{
+    double row_eps = 0.0;
+    double y = (double)j / (N - 1);
+    double z = (double)k / (N - 1);
+    double cy = 0.8 + 0.1 * sin(y);
+    double cz = 0.6 + 0.1 * exp(-z);
+
+    for (int i = 1; i < N - 1; i++) {
+        if (!Active(i, j, k)) continue;
+
+        double x = (double)i / (N - 1);
+        double cx = 1.0 + 0.1 * cos(x);
+        double old = AAccess(k, j, i);
+        double b = (cx * (AAccess(k, j, i - 1) + AAccess(k, j, i + 1))
+                  + cy * (AAccess(k, j - 1, i) + AAccess(k, j + 1, i))
+                  + cz * (left[i - 1] + right[i - 1])
+                  + 0.4 * sin(z) * cos(x + y))
+                  / (2.0 * (cx + cy + cz) + 0.4);
+        AAccess(k, j, i) = old + 0.79 * (b - old);
+        row_eps = Max(row_eps, fabs(AAccess(k, j, i) - old));
+    }
+    return row_eps;
 }
 
 void relax(void)
 {
-    // THINK FOR THE BORDER CONDITIONS (
-    // are all proccesses involved (maybe worldsize > N)
-    // is there proccesses that capture k = 1 of 0th proccess?
-    // )
-    // prepare ghost data
-    double left[N], right[N];
-    // first things first send
-    // we need to init data for j = 0
-    MPI_REQUEST pre_rs, zero_snd;
-    if (rank != 0) MPI_ISend(A[0][0], N, MPI_DOUBLE, (rank + worldsize - 1) % worldsize,
-        0, MPI_COMM_WORLD, &pre_rs);
-    
-    // gether right position
-    // this barrier syncronisation might have been illiminated
-    // but I leave it here for now to make it easier for me
-    MPI_Recv(right, N, MPI_DOUBLE, (rank + 1) % worldsize, 0, MPI_COMM_WORLD);
+    double local_eps = 0.0;
+    if (N <= 2) {
+        eps = 0.0;
+        return;
+    }
 
-    MPI_REQUEST requests_right[N * 2];
-    MPI_REQUEST loading_requests[N];
-    // want to make 
-    // sure zero element to used and remain simple addressing
-    MPI_REQUEST *requests_left = &requests_right[N - 1 + (-1)];
-    for (k = 0; k < N - 1; k += worldsize)
-    {
-        for (j = 1; j < N - 1; j++) {
-            // right must be old, left must be brand new
-            // this must be syncronized. No need to make it async because
-            // it will be soon used
-            MPI_Recv(left, N, MPI_DOUBLE, (rank + worldsize - 1) % worldsize, 
-                j,
-                MPI_COMM_WORLD, MPI_STATUS_IGNORE);
-            for (i = 1; i < N - 1; i++)
-            {
-                double x, y, z, cx, cy, cz, old, b;
-                if (!Active(i, j, k)) continue;
-
-                x = (double)i / (N - 1);
-                y = (double)j / (N - 1);
-                z = (double)k / (N - 1);
-                cx = 1.0 + 0.1 * cos(x);
-                cy = 0.8 + 0.1 * sin(y);
-                cz = 0.6 + 0.1 * exp(-z);
-                old = AAccess(k, j, i);
-                b = (cx * (AAccess(k, j, i - 1) + AAccess(k, j, i + 1))
-                    + cy * (AAccess(k, j - 1, i) + AAccess(k, j + 1, i))
-                    + cz * (left[i] + right[i]) // DANGER ZONE
-                    + 0.4 * sin(z) * cos(x + y)) / (2.0 * (cx + cy + cz) + 0.4);
-                AAccess(k, j, i) = old + 0.79 * (b - old);
-                eps = Max(eps, fabs(AAccess(k, j, i) - old));
-            }
-            // i have already used right, I need new "old"
-            // value to be loaded in
-            // I am ready to recv it signaling MPI this fact
-            MPI_IRecv(right, N, MPI_DOUBLE, (rank + 1) % worldsize,
-                j,
-                MPI_COMM_WORLD, &loading_requests[j]);
-
-            // sending to neighbour
-            if (k + 1 < N - 1) {
-                MPI_ISend(A[k / worldsize][j], N, MPI_DOUBLE, (rank + 1) % worldsize, 
-                    j, // id of iteration. allow us to not to block until layer is fully proccessed
-                    MPI_COMM_WORLD, &requests_right[j]);
-            }
-            if (k - 1 > 0) {
-                MPI_ISend(A[k / worldsize][j], N, MPI_DOUBLE, (rank + worldsize - 1) % worldsize,
-                    j,
-                    MPI_COMM_WORLD, &requests_left[j]);
+    if (worldsize == 1) {
+        for (int k = 1; k < N - 1; k++) {
+            for (int j = 1; j < N - 1; j++) {
+                local_eps = Max(local_eps,
+                    update_row(k, j, &A[k - 1][j * N + 1], &A[k + 1][j * N + 1]));
             }
         }
-
-        // wait for all messages to be sent
-        // before we enter next epoch
-        MPI_Waitall((N - 2) * 2, &requests_right[1], MPI_STATUSES_IGNORE);
-        MPI_Waitall(N - 2, &loading_requests[1], MPI_STATUSES_IGNORE);
-        if (rank != 0) MPI_Wait(pre_rs, MPI_IGNORE_STATUS); // must it be here? Or it must be somewhere else? Right after recv???
-        // in fact I know for sure that this exchange has definitelly already completed.
-        // Is there any point to ask MPI for it in a middle of calculations
-        // in case it shits in this buffer??
-        //...
-        // wait that zero proccess makes it out alive
-        if (rank == 0) MPI_Wait(zero_snd, MPI_IGNORE_STATUS);
+        eps = local_eps;
+        return;
     }
+
+    int left_rank  = (rank + worldsize - 1) % worldsize;
+    int right_rank = (rank + 1) % worldsize;
+
+    double left[N - 2];
+    int req_cnt = 0;
+
+    for (int k = rank; k < N; k += worldsize) {
+        if (k == 0 || k == N - 1) continue;
+        int loc = k / worldsize;
+
+        for (int j = 1; j < N - 1; j++) {
+            const double *lptr;
+            if (k == 1) {
+                lptr = &slice_zero[j * N + 1];
+            } else {
+                MPI_Recv(left, N - 2, MPI_DOUBLE, left_rank, j,
+                         MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+                lptr = left;
+            }
+
+            local_eps = Max(local_eps,
+                update_row(k, j, lptr, &right_ghost[loc][j * N + 1]));
+
+            // Старая строка right_ghost[loc][j] отработала:
+            // ставим приём новой версии (для итерации it + 1) и шлём нашу строку вправо
+            if (k < N - 2) {
+                MPI_Irecv(&right_ghost[loc][j * N + 1], N - 2, MPI_DOUBLE,
+                          right_rank, N + j, MPI_COMM_WORLD, &reqs[req_cnt++]);
+                MPI_Isend(&A[loc][j * N + 1], N - 2, MPI_DOUBLE,
+                          right_rank, j, MPI_COMM_WORLD, &reqs[req_cnt++]);
+            }
+
+            // Отправляем посчитанную строку влево — в right_ghost соседа (k - 1)
+            if (k > 1) {
+                MPI_Isend(&A[loc][j * N + 1], N - 2, MPI_DOUBLE,
+                          left_rank, N + j, MPI_COMM_WORLD, &reqs[req_cnt++]);
+            }
+        }
+    }
+
+    if (req_cnt > 0) {
+        MPI_Waitall(req_cnt, reqs, MPI_STATUSES_IGNORE);
+    }
+
+    MPI_Allreduce(&local_eps, &eps, 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
 }
 
 void verify(void)
 {
-    double s = 0.;
-    for (k = 0; k < N; k++)
-    for (j = 0; j < N; j++)
-    for (i = 0; i < N; i++)
-        s += AAccess(k, j, i) * (i + 1) * (j + 1) * (k + 1)
-             / ((double)N * N * N);
-    printf("S=%.12e\n", s);
+    double local_s = 0.0;
+    double s = 0.0;
+    double denom = (double)N * N * N;
+
+    for (int k = rank; k < N; k += worldsize) {
+        for (int j = 0; j < N; j++) {
+            for (int i = 0; i < N; i++) {
+                local_s += AAccess(k, j, i) * (i + 1) * (j + 1) * (k + 1) / denom;
+            }
+        }
+    }
+
+    MPI_Reduce(&local_s, &s, 1, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
+    if (rank == 0) {
+        printf("S=%.12e\n", s);
+    }
 }
