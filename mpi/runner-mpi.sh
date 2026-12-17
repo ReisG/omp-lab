@@ -26,8 +26,9 @@
 # только нашей задачей); span[ptile=20] — до 20 ядер на узел.
 #
 # Настройка LSF/MPI — переменными окружения:
-#   MPICC   компилятор (по умолчанию mpicc; на Polus может
-#           потребоваться module load ... перед запуском)
+#   MPICC   компилятор (по умолчанию mpicc). На Polus mpicc/mpirun
+#           появляются после `module load SpectrumMPI` — скрипт
+#           загружает модуль сам (и при компиляции, и внутри LSF-задачи)
 #   MPIRUN  лаунчер (по умолчанию mpirun; на Polus доступны
 #           Spectrum MPI и Open MPI)
 #   MPIRUN_FLAGS доп. флаги лаунчера (по умолчанию "-np")
@@ -67,9 +68,29 @@ if [ "$COEFF_TABLES" = "1" ]; then
     TABLES_FLAG="-DCOEFF_TABLES"
 fi
 
+# На Polus mpicc/mpirun появляются только после загрузки MPI-модуля
+# (документация: `module load SpectrumMPI` — предпочтительно, либо
+# `module load OpenMPI`). Скрипт пробует загрузить модуль сам:
+# `module` — shell-функция, в неинтерактивном скрипте её может не
+# быть, поэтому при необходимости подключаем инициализацию модулей.
 if ! command -v "$CC" >/dev/null 2>&1; then
-    echo "ОШИБКА: компилятор '$CC' не найден. На Polus загрузите модуль MPI" >&2
-    echo "(например: module load spectrum-mpi или module load gnu openmpi)" >&2
+    if ! command -v module >/dev/null 2>&1; then
+        for m in /etc/profile.d/modules.sh /usr/share/Modules/init/bash; do
+            if [ -f "$m" ]; then
+                # shellcheck disable=SC1090
+                . "$m" 2>/dev/null && break
+            fi
+        done
+    fi
+    if command -v module >/dev/null 2>&1; then
+        echo "Загружаю MPI-модуль (SpectrumMPI или OpenMPI)..."
+        module load SpectrumMPI 2>/dev/null || module load OpenMPI 2>/dev/null || true
+    fi
+fi
+
+if ! command -v "$CC" >/dev/null 2>&1; then
+    echo "ОШИБКА: компилятор '$CC' не найден (пробовал module load SpectrumMPI/OpenMPI)." >&2
+    echo "Загрузите модуль вручную:  module load SpectrumMPI" >&2
     echo "и/или укажите свой: MPICC=... ./runner-mpi.sh ..." >&2
     exit 2
 fi
@@ -161,7 +182,9 @@ for P in "${P_LIST_REV[@]}"; do
                      -W "$WTIME" \
                      -o "$RUN_DIR/lsf.out" \
                      -e "$RUN_DIR/lsf.err" \
-                     "export MPI_PROCS=$P; \
+                     ". /etc/profile.d/modules.sh 2>/dev/null; \
+                      module load SpectrumMPI 2>/dev/null || module load OpenMPI 2>/dev/null; \
+                      export MPI_PROCS=$P; \
                       t_start=\$(date +%s.%N); \
                       $MPIRUN $MPIRUN_FLAGS $P '$BIN' > '$RUN_DIR/prog.out' 2> '$RUN_DIR/prog.err'; \
                       rc=\$?; \
