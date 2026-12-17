@@ -10,11 +10,18 @@
 # "# MPI meta:", максимум по процессам), сбор results.csv
 # (колонка procs — число MPI-процессов).
 #
-# Ограничения очередей short/normal (hpc.cmc.msu.ru):
-#   - не более 4 задач одновременно от одного пользователя;
-#   - суммарно не более 200 ядер в очереди.
-# Скрипт сам ограничивает число одновременно стоящих задач и
-# ретраит постановку, если bsub её отклонил.
+# Порядок прогонов: снаружи — число процессов ПО УБЫВАНИЮ (80→1),
+# внутри — размер задачи ПО ВОЗРАСТАНИЮ (100→500): первыми идут
+# самые быстрые прогоны, тяжёлые (P=1, N=500) — последними. После
+# постановки в очередь работает монитор прогресса (бар раз в 30 сек
+# и строка «✓» на каждый завершившийся прогон).
+#
+# Про очередь: одновременно запущенных задач от одного пользователя
+# не более 4 — этим занимается сам планировщик LSF (лишние задачи ждут
+# в PEND), поэтому скрипт постановку в очередь не ограничивает;
+# ретраи оставлены на случай временных отказов bsub.
+# Захват целого узла: bsub -x (эксклюзивный режим LSF — узел занят
+# только нашей задачей); span[ptile=20] — до 20 ядер на узел.
 #
 # Настройка LSF/MPI — переменными окружения:
 #   MPICC   компилятор (по умолчанию mpicc; на Polus может
@@ -61,17 +68,31 @@ fi
 # N=1000 добавляйте осознанно: при p=1 это >15 мин (нужна очередь
 # normal и WTIME=01:00+); при p>=8 укладывается в 00:15.
 N_LIST=(100 200 300 500)
-# На Polus 20 физических ядер на узел; p>20 — расселение по узлам
-# через span[ptile=20]. Список до 160 (п.6 задания) добавляйте
-# при желании: 100 120 140 160 (160 = все потоки 4 узлов c SMT).
+# На Polus 20 физических ядер на узел и 4 вычислительных узла → максимум
+# для чистого MPI (1 процесс на ядро, целые узлы) — p=80.
+# Верхний диапазон задания p=100..160 на Polus означал бы 2+ процесса
+# на ядро (SMT) — обсуждается с преподавателем; диапазон до 160 потоков
+# уже закрыт частью OpenMP.
 P_LIST=(1 2 3 4 5 6 7 8 10 20 40 60 80)
+# Порядок экспериментов: снаружи — число процессов ПО УБЫВАНИЮ
+# (80, 60, ..., 1), внутри — размер задачи ПО ВОЗРАСТАНИЮ (100, ..., 500).
+# Первыми идут самые быстрые прогоны (много процессоров, малая задача),
+# самыми последними — самые тяжёлые (один процесс, большая задача).
+P_LIST_REV=()
+for (( i = ${#P_LIST[@]} - 1; i >= 0; i-- )); do
+    P_LIST_REV+=( "${P_LIST[i]}" )
+done
 
 REPEATS=3
 WTIME="00:15"        # лимит времени на 1 запуск (ЧЧ:ММ)
-MAX_ACTIVE_JOBS=4    # лимит Polus: не более 4 задач одновременно
-TOTAL_CORE_LIMIT=200 # лимит Polus: суммарно <= 200 ядер в очереди
-POLL_INTERVAL=5      # пауза (сек) между проверками очереди
-SPAN="span[ptile=20]"
+POLL_INTERVAL=5      # пауза (сек) между попытками постановки при отказе bsub
+QUEUE=""             # очередь (-q); пусто = default (short). Если short
+                     # отвергнет -n 80 (4 узла), поставьте QUEUE=normal
+
+# Ядер на узел Polus для span[ptile]: 20 физических ядер POWER8
+# (по 8 SMT-потоков на ядро). Точная ёмкость узла в слотах LSF (20 или
+# 160) для захвата узла важна не так — эксклюзивность даёт флаг -x.
+SLOTS_PER_NODE=20
 
 EXP_DIR="$PWD/$EXP_NAME"
 BIN_DIR="$EXP_DIR/bins"
@@ -81,35 +102,6 @@ mkdir -p "$EXP_DIR" "$BIN_DIR"
 # заголовок CSV сразу: при отказе bsub строка может попасть в файл раньше
 # фазы сбора
 echo "run_id,N,procs,iteration,time_sec,exit_code" > "$CSV_FILE"
-
-# Ждём, пока число наших задач в LSF станет меньше лимита.
-# Для больших P дополнительно режем лимит по правилу 200 ядер.
-wait_for_slot() {
-    local p=$1
-    local limit=$(( TOTAL_CORE_LIMIT / p ))
-    (( limit > MAX_ACTIVE_JOBS )) && limit=$MAX_ACTIVE_JOBS
-    (( limit < 1 )) && limit=1
-    while true; do
-        local active
-        active=$(bjobs -noheader 2>/dev/null | wc -l)
-        if (( active < limit )); then
-            break
-        fi
-        sleep "$POLL_INTERVAL"
-    done
-}
-
-wait_all_jobs() {
-    echo "Ожидание завершения всех задач в очереди..."
-    while true; do
-        local active
-        active=$(bjobs -noheader 2>/dev/null | wc -l)
-        if (( active == 0 )); then
-            break
-        fi
-        sleep "$POLL_INTERVAL"
-    done
-}
 
 # 1. Компиляция бинарников под каждое N (на логин-узле)
 echo "=== Компиляция (COEFF_TABLES=$COEFF_TABLES) ==="
@@ -125,9 +117,9 @@ echo "=== Запуск эксперимента: $EXP_NAME ==="
 RUN_ID=0
 declare -a RUN_META=()
 
-for N in "${N_LIST[@]}"; do
-    BIN="$BIN_DIR/prog_N${N}_opt${COEFF_TABLES}"
-    for P in "${P_LIST[@]}"; do
+for P in "${P_LIST_REV[@]}"; do
+    for N in "${N_LIST[@]}"; do
+        BIN="$BIN_DIR/prog_N${N}_opt${COEFF_TABLES}"
         if (( P > N )); then
             echo "Пропуск N=$N P=$P: процессов больше, чем плоскостей"
             continue
@@ -137,17 +129,25 @@ for N in "${N_LIST[@]}"; do
             RUN_DIR="$EXP_DIR/run_${RUN_ID}"
             mkdir -p "$RUN_DIR"
 
-            wait_for_slot "$P"
+            NODES=$(( (P + SLOTS_PER_NODE - 1) / SLOTS_PER_NODE ))
 
-            echo "[Run #$RUN_ID] N=$N, procs=$P, iter=$iter/$REPEATS"
+            echo "[Run #$RUN_ID] N=$N, procs=$P (nodes~$NODES), iter=$iter/$REPEATS"
 
             # MPI_PROCS=$P попадёт в лог LSF — по нему collect_results.py
             # опознаёт MPI-прогон; meta.txt дублирует мету на случай,
             # если лог не сохранился.
             submitted=0
+            QOPT=()
+            [ -n "$QUEUE" ] && QOPT=(-q "$QUEUE")
             for attempt in 1 2 3 4 5; do
-                bsub -n "$P" \
-                     -R "$SPAN" \
+                # -x — эксклюзивный режим LSF: выделенные узлы занято только
+                # нашей задачей, чужие задания на них не ставятся, пока она
+                # не завершится (требование: захват целого узла, чтобы не
+                # делить ресурсы и не искажать замеры). Изоляцию даёт флаг,
+                # а не число слотов, поэтому -n = P (ровно процессы).
+                bsub -n "$P" ${QOPT[@]+"${QOPT[@]}"} \
+                     -x \
+                     -R "span[ptile=$SLOTS_PER_NODE]" \
                      -W "$WTIME" \
                      -o "$RUN_DIR/lsf.out" \
                      -e "$RUN_DIR/lsf.err" \
@@ -158,10 +158,18 @@ for N in "${N_LIST[@]}"; do
                       t_end=\$(date +%s.%N); \
                       awk -v s=\"\$t_start\" -v e=\"\$t_end\" 'BEGIN { printf \"%.6f\n\", e - s }' > '$RUN_DIR/time.txt'; \
                       echo \"\$rc\" > '$RUN_DIR/exit_code.txt'; \
-                      printf 'N=%d\nprocs=%d\n' $N $P > '$RUN_DIR/meta.txt'" \
+                      printf 'N=%d\nprocs=%d\nnodes=%d\n' $N $P $NODES > '$RUN_DIR/meta.txt'" \
                      > "$RUN_DIR/submit.log" 2>&1
                 if grep -q "is submitted" "$RUN_DIR/submit.log" 2>/dev/null; then
                     submitted=1
+                    break
+                fi
+                # если bsub отклонил именно из-за -x (очередь не поддерживает
+                # эксклюзив) — ретраить бессмысленно, сообщаем сразу
+                if grep -qi "exclusive" "$RUN_DIR/submit.log" 2>/dev/null; then
+                    echo "  ОШИБКА: очередь не принимает -x (эксклюзивный режим)." >&2
+                    echo "  Запроси у админов Polus очередь с поддержкой exclusive" >&2
+                    echo "  либо убери -x и запрашивай все ядра узла: -n \$((NODES*SLOTS_PER_NODE))." >&2
                     break
                 fi
                 echo "  bsub отклонил задачу (попытка $attempt), жду и повторяю..."
@@ -178,9 +186,62 @@ for N in "${N_LIST[@]}"; do
     done
 done
 
-# 3. Ожидание завершения и сбор результатов в CSV
-wait_all_jobs
+# 3. Мониторинг прогресса: все задачи уже в очереди, выполняются они
+# планировщиком (не более 4 одновременно — его дело). Пока очередь не
+# пуста, раз в PROGRESS_INTERVAL сек печатаем строку прогресса;
+# о каждом завершившемся прогоне сразу сообщаем строкой «✓».
+PROGRESS_INTERVAL=30
+BAR_W=30
+TOTAL=${#RUN_META[@]}
+if (( TOTAL > 0 )); then
+    declare -A SEEN_DONE=()
+    echo ""
+    echo "=== Прогон ${TOTAL} задач; обновление каждые ${PROGRESS_INTERVAL} сек ==="
+    while true; do
+        done_cnt=0
+        pending=()
+        last_done="—"
+        last_mt=0
+        for meta in "${RUN_META[@]}"; do
+            IFS=',' read -r rid n p iter <<< "$meta"
+            RUN_DIR="$EXP_DIR/run_${rid}"
+            if [[ -f "$RUN_DIR/time.txt" || -f "$RUN_DIR/exit_code.txt" ]]; then
+                done_cnt=$((done_cnt + 1))
+                tv=$(cat "$RUN_DIR/time.txt" 2>/dev/null || echo "?")
+                if [[ -z "${SEEN_DONE[$rid]:-}" ]]; then
+                    SEEN_DONE[$rid]=1
+                    echo "  ✓ run_${rid}: N=${n}, P=${p}, it=${iter} (${tv} c)  [${done_cnt}/${TOTAL}]"
+                fi
+                if [[ -f "$RUN_DIR/time.txt" ]]; then
+                    mt=$(stat -c %Y "$RUN_DIR/time.txt" 2>/dev/null || echo 0)
+                    if (( mt > last_mt )); then
+                        last_mt=$mt
+                        last_done="run_${rid}: N=${n}, P=${p} (${tv} c)"
+                    fi
+                fi
+            else
+                pending+=("N=${n}/P=${p}")
+            fi
+        done
 
+        filled=$(( done_cnt * BAR_W / TOTAL ))
+        bar=""
+        for (( i = 0; i < BAR_W; i++ )); do
+            if (( i < filled )); then bar+="#"; else bar+="."; fi
+        done
+        pct=$(( done_cnt * 100 / TOTAL ))
+        active=$(bjobs -noheader 2>/dev/null | wc -l)
+        printf "[%s] %d/%d (%d%%) | в очереди LSF: %s | последний: %s | след.: %s\n" \
+            "$bar" "$done_cnt" "$TOTAL" "$pct" "$active" "$last_done" "${pending[*]:0:3}"
+
+        if (( active == 0 )); then
+            break
+        fi
+        sleep "$PROGRESS_INTERVAL"
+    done
+fi
+
+echo ""
 echo "=== Сбор результатов в $CSV_FILE ==="
 
 # bash 4.2 (RHEL 7 на Polus) под set -u ругается на пустой массив

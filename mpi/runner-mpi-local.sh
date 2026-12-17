@@ -53,6 +53,13 @@ fi
 # Перебираемые параметры
 N_LIST=(30 50 70 90 100 200)
 P_LIST=(1 2 3 4 5 6 8 10 12)
+# Порядок прогонов: снаружи — процессоры ПО УБЫВАНИЮ, внутри — размер
+# задачи ПО ВОЗРАСТАНИЮ: быстрые прогоны (много ядер, малый N) первыми,
+# тяжёлые (P=1, большой N) последними.
+P_LIST_REV=()
+for (( i = ${#P_LIST[@]} - 1; i >= 0; i-- )); do
+    P_LIST_REV+=( "${P_LIST[i]}" )
+done
 REPEATS=2
 TIMEOUT_SEC=900
 
@@ -77,19 +84,28 @@ echo "=== Запуск эксперимента: $EXP_NAME ==="
 echo "run_id,N,procs,iteration,time_sec,exit_code" > "$CSV_FILE"
 
 RUN_ID=0
-for N in "${N_LIST[@]}"; do
-    BIN="$BIN_DIR/prog_N${N}_opt${COEFF_TABLES}"
-    for P in "${P_LIST[@]}"; do
+RUN_SEQ=0
+# всего прогонов — для прогресса [k/TOTAL]
+TOTAL_RUNS=0
+for P in "${P_LIST_REV[@]}"; do
+    for N in "${N_LIST[@]}"; do
+        if (( P <= N )); then TOTAL_RUNS=$((TOTAL_RUNS + REPEATS)); fi
+    done
+done
+for P in "${P_LIST_REV[@]}"; do
+    for N in "${N_LIST[@]}"; do
+        BIN="$BIN_DIR/prog_N${N}_opt${COEFF_TABLES}"
         if (( P > N )); then
             echo "Пропуск N=$N P=$P: процессов больше, чем плоскостей"
             continue
         fi
         for (( iter=1; iter<=REPEATS; iter++ )); do
             RUN_ID=$((RUN_ID + 1))
+            RUN_SEQ=$((RUN_SEQ + 1))
             RUN_DIR="$EXP_DIR/run_${RUN_ID}"
             mkdir -p "$RUN_DIR"
 
-            echo -n "[Run #$RUN_ID] N=$N, procs=$P, iter=$iter/$REPEATS ... "
+            echo -n "[Run $RUN_SEQ/$TOTAL_RUNS] N=$N, procs=$P, iter=$iter/$REPEATS ... "
 
             t_start=$(date +%s.%N)
             set +e
@@ -122,5 +138,5 @@ for N in "${N_LIST[@]}"; do
     done
 done
 
-echo "=== Готово! Результаты сохранены в $CSV_FILE ==="
+echo "=== Готово! Прогонов: $RUN_SEQ/$TOTAL_RUNS; результаты: $CSV_FILE ==="
 echo "Визуализация: python3 utils/plot_heatmap.py $CSV_FILE"
