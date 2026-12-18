@@ -101,6 +101,19 @@ if [ "$COEFF_TABLES" = "1" ]; then
 fi
 TIMEOUT_SEC="${TIMEOUT_SEC:-1800}"
 
+# --- libfabric (MPICH ch4:ofi): фиксация транспорта ------------------------
+# На узлах с docker-интерфейсами (docker_gwbridge/veth; 172.18.0.0/16 одинаков
+# на всех узлах) libfabric может выбрать не тот интерфейс: межuzловой
+# Send/Isend падает с "Other MPI error" или виснет (проверено на tower1-3).
+# Лечится явным провайдером tcp и интерфейсом дефолтного маршрута.
+# Всё переопределяется извне: FI_PROVIDER, FI_TCP_IFACE, FI_SOCKET_IFACE, NET_IFACE.
+NET_IFACE="${NET_IFACE:-$(ip -4 route show default 2>/dev/null | awk '{for(i=1;i<NF;i++) if($i=="dev") print $(i+1)}' | head -n1)}"
+export FI_PROVIDER="${FI_PROVIDER:-tcp}"
+if [ -n "$NET_IFACE" ]; then
+    export FI_TCP_IFACE="${FI_TCP_IFACE:-$NET_IFACE}"
+    export FI_SOCKET_IFACE="${FI_SOCKET_IFACE:-$NET_IFACE}"
+fi
+
 # --- Перебираемые параметры ---------------------------------------
 # Порядок как в runner-mpi.sh: снаружи P по убыванию (лёгкие первыми),
 # внутри N по возрастанию (тяжёлые последними).
