@@ -38,7 +38,9 @@
 #   MPIRUN    лаунчер (по умолчанию mpirun)
 #   MPIRUN_FLAGS доп. флаги mpirun (по умолчанию пусто)
 #   MPIFLAGS  библиотеки для линковки, если mpicc не линкует сам
-#             (например конда-mpich: -I... -L... -lmpi -lm -Wl,-rpath,...)
+#             (по умолчанию "-lm": системный mpicc на Ubuntu не тянет libm,
+#              а exp()/log() в коде есть; конда-mpich дополнительно:
+#              -I... -L... -lmpi -Wl,-rpath,...)
 #   N_LIST    размеры сетки (по умолчанию "100 200 300 500")
 #   P_LIST    числа процессов (по умолчанию "1 2 4 6 8 12 16 24 32 48")
 #   REPEATS   прогонов на конфигурацию (по умолчанию 2; кластер
@@ -88,7 +90,7 @@ CC="${CC:-mpicc}"
 CFLAGS="${CFLAGS:--O3 -Wall}"
 MPIRUN="${MPIRUN:-mpirun}"
 MPIRUN_FLAGS="${MPIRUN_FLAGS:-}"
-MPIFLAGS="${MPIFLAGS:-}"
+MPIFLAGS="${MPIFLAGS:--lm}"
 COEFF_TABLES="${COEFF_TABLES:-0}"
 TABLES_FLAG=""
 if [ "$COEFF_TABLES" = "1" ]; then
