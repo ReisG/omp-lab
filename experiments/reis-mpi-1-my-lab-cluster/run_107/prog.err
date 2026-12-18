@@ -1,0 +1,94 @@
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Assertion failed in file ./src/include/mpir_request.h at line 446: req != NULL
+Assertion failed in file ./src/include/mpir_request.h at line 446: req != NULL
+Assertion failed in file ./src/include/mpir_request.h at line 446: req != NULL
+Assertion failed in file ./src/include/mpir_request.h at line 446: req != NULL
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x223cdf) [0x72863d023cdf]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20fe6e8) [0x72863eefe6e8]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20ffa1f) [0x72863eeffa1f]
+/lib/x86_64-linux-gnu/libmpich.so.12(MPI_Recv+0x47c) [0x72863cf1246c]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1f50) [0x55b34ee8bf50]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x13ba) [0x55b34ee8b3ba]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90) [0x72863ca29d90]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80) [0x72863ca29e40]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1725) [0x55b34ee8b725]
+Abort(1) on node 0: Internal error
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x223cdf) [0x75294d623cdf]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20fe6e8) [0x75294f4fe6e8]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20ffa1f) [0x75294f4ffa1f]
+/lib/x86_64-linux-gnu/libmpich.so.12(MPI_Recv+0x47c) [0x75294d51246c]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1f50) [0x55f82a719f50]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x13ba) [0x55f82a7193ba]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90) [0x75294d029d90]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80) [0x75294d029e40]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1725) [0x55f82a719725]
+Abort(1) on node 7: Internal error
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x223cdf) [0x79d233823cdf]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20fe6e8) [0x79d2356fe6e8]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20ffa1f) [0x79d2356ffa1f]
+/lib/x86_64-linux-gnu/libmpich.so.12(MPI_Recv+0x47c) [0x79d23371246c]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1f50) [0x622fcfc55f50]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x13ba) [0x622fcfc553ba]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90) [0x79d233229d90]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80) [0x79d233229e40]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1725) [0x622fcfc55725]
+Abort(1) on node 8: Internal error
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x223cdf) [0x7b85cf023cdf]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20fe6e8) [0x7b85d0efe6e8]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20ffa1f) [0x7b85d0effa1f]
+/lib/x86_64-linux-gnu/libmpich.so.12(MPI_Recv+0x47c) [0x7b85cef1246c]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1f50) [0x5ea5afcedf50]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x13ba) [0x5ea5afced3ba]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90) [0x7b85cea29d90]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80) [0x7b85cea29e40]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1725) [0x5ea5afced725]
+Abort(1) on node 9: Internal error
+
+prog_N1000_opt0:3348111 terminated with signal 11 at PC=712ce90e8985 SP=7ffe77b2f810.  Backtrace:
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20e8985)[0x712ce90e8985]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20e8a51)[0x712ce90e8a51]
+/lib/x86_64-linux-gnu/libmpich.so.12(MPI_Isend+0x4b2)[0x712ce70fb1f2]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1ed9)[0x604f630e6ed9]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x13ba)[0x604f630e63ba]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90)[0x712ce6c29d90]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80)[0x712ce6c29e40]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1725)[0x604f630e6725]
+
+prog_N1000_opt0:3348110 terminated with signal 11 at PC=7420a6ee8985 SP=7ffdc01be160.  Backtrace:
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20e8985)[0x7420a6ee8985]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20e8a51)[0x7420a6ee8a51]
+/lib/x86_64-linux-gnu/libmpich.so.12(MPI_Isend+0x4b2)[0x7420a4efb1f2]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1ed9)[0x559c54718ed9]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x13ba)[0x559c547183ba]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90)[0x7420a4a29d90]
+
+prog_N1000_opt0:3348109 terminated with signal 11 at PC=78fcb94e8985 SP=7ffc86decc30.  Backtrace:
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80)[0x7420a4a29e40]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1725)[0x559c54718725]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20e8985)[0x78fcb94e8985]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20e8a51)[0x78fcb94e8a51]
+/lib/x86_64-linux-gnu/libmpich.so.12(MPI_Isend+0x4b2)[0x78fcb74fb1f2]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1fe9)[0x5a0c3c747fe9]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x13ba)[0x5a0c3c7473ba]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90)[0x78fcb7029d90]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80)[0x78fcb7029e40]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1725)[0x5a0c3c747725]
+
+prog_N1000_opt0:3348108 terminated with signal 11 at PC=7b81ee6e8985 SP=7fff30097b30.  Backtrace:
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20e8985)[0x7b81ee6e8985]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20e8a51)[0x7b81ee6e8a51]
+/lib/x86_64-linux-gnu/libmpich.so.12(MPI_Isend+0x4b2)[0x7b81ec6fb1f2]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1ed9)[0x5aa05d8bced9]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x13ba)[0x5aa05d8bc3ba]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90)[0x7b81ec229d90]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80)[0x7b81ec229e40]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1725)[0x5aa05d8bc725]

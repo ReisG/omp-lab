@@ -1,0 +1,32 @@
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Assertion failed in file ./src/include/mpir_request.h at line 446: req != NULL
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x223cdf) [0x7269e4023cdf]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20e86b7) [0x7269e5ee86b7]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20e8a51) [0x7269e5ee8a51]
+/lib/x86_64-linux-gnu/libmpich.so.12(MPI_Isend+0x4b2) [0x7269e3efb1f2]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1ed9) [0x5fad109c9ed9]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x13ba) [0x5fad109c93ba]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90) [0x7269e3a29d90]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80) [0x7269e3a29e40]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1725) [0x5fad109c9725]
+Abort(1) on node 1: Internal error
+Assertion failed in file ./src/mpid/ch4/src/mpidig_request.h at line 32: MPIDIG_REQUEST(req, req)
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x223cdf) [0x7b6318423cdf]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20e877d) [0x7b631a2e877d]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20e8a51) [0x7b631a2e8a51]
+/lib/x86_64-linux-gnu/libmpich.so.12(MPI_Isend+0x4b2) [0x7b63182fb1f2]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1ed9) [0x5b4d023a8ed9]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x13ba) [0x5b4d023a83ba]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90) [0x7b6317e29d90]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80) [0x7b6317e29e40]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1725) [0x5b4d023a8725]
+Abort(1) on node 0: Internal error
