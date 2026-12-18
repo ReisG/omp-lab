@@ -1,0 +1,59 @@
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Assertion failed in file ./src/include/mpir_request.h at line 446: req != NULL
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x223cdf) [0x76f443023cdf]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20fe6e8) [0x76f444efe6e8]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20ffa1f) [0x76f444effa1f]
+/lib/x86_64-linux-gnu/libmpich.so.12(MPI_Recv+0x47c) [0x76f442f1246c]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1f50) [0x55b44a62df50]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x13ba) [0x55b44a62d3ba]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90) [0x76f442a29d90]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80) [0x76f442a29e40]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1725) [0x55b44a62d725]
+Abort(1) on node 2: Internal error
+Assertion failed in file ./src/include/mpir_request.h at line 446: req != NULL
+Assertion failed in file ./src/include/mpir_request.h at line 446: req != NULL
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x223cdf) [0x797cc6223cdf]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20e86b7) [0x797cc80e86b7]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20e8a51) [0x797cc80e8a51]
+/lib/x86_64-linux-gnu/libmpich.so.12(MPI_Isend+0x4b2) [0x797cc60fb1f2]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1ed9) [0x5691ccd6ded9]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x13ba) [0x5691ccd6d3ba]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90) [0x797cc5c29d90]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80) [0x797cc5c29e40]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1725) [0x5691ccd6d725]
+Abort(1) on node 1: Internal error
+Assertion failed in file ./src/include/mpir_request.h at line 446: req != NULL
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x223cdf) [0x70677d623cdf]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20fe6e8) [0x70677f4fe6e8]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20ffa1f) [0x70677f4ffa1f]
+/lib/x86_64-linux-gnu/libmpich.so.12(MPI_Recv+0x47c) [0x70677d51246c]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1f50) [0x61c3f72c8f50]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x13ba) [0x61c3f72c83ba]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90) [0x70677d029d90]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80) [0x70677d029e40]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1725) [0x61c3f72c8725]
+Abort(1) on node 6: Internal error
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x223cdf) [0x7437a9223cdf]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20fe6e8) [0x7437ab0fe6e8]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20ffa1f) [0x7437ab0ffa1f]
+/lib/x86_64-linux-gnu/libmpich.so.12(MPI_Recv+0x47c) [0x7437a911246c]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1f50) [0x5e6976aeff50]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x13ba) [0x5e6976aef3ba]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90) [0x7437a8c29d90]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80) [0x7437a8c29e40]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-my-lab-cluster/bins/prog_N1000_opt0(+0x1725) [0x5e6976aef725]
+Abort(1) on node 5: Internal error
+Abort(739909775) on node 9 (rank 9 in comm 0): Fatal error in internal_Recv: Other MPI error, error stack:
+internal_Recv(127)............: MPI_Recv(buf=0x7ffe3b055110, count=998, MPI_DOUBLE, 8, 559, MPI_COMM_WORLD, status=0x1) failed
+MPIR_Wait_state(840)..........: 
+MPID_Progress_wait(323).......: 
+MPIDI_OFI_handle_cq_error(609): OFI poll failed (ofi_events.c:611:MPIDI_OFI_handle_cq_error:Transport endpoint is not connected)
