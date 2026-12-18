@@ -1,0 +1,6 @@
+N=300
+procs=24
+nodes=3
+hostfile=hostfile_full
+ts=2026-12-18T17:39:52+03:00
+host=tower1
