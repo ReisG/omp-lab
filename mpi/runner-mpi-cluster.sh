@@ -161,12 +161,21 @@ hostfile_line() {
     if [ "$MPI_FLAVOR" = openmpi ]; then
         echo "$1 slots=$SLOTS"
     else
-        echo "$1"
+        # Hydra по умолчанию раскладывает ранги round-robin по хостам
+        # (rank0->host1, rank1->host2, ...): каждая соседняя пара рангов
+        # оказывается на разных узлах и весь halo-обмен идёт по сети.
+        # Форма "host:count" прибивает ранги к узлам подряд: первые $SLOTS
+        # на первом хосте, следующие $SLOTS на втором и т.д.
+        echo "$1:$SLOTS"
     fi
 }
 
 mkdir -p "$EXP_DIR" "$BIN_DIR"
-echo "run_id,N,procs,iteration,time_sec,exit_code" > "$CSV_FILE"
+# Существующий results.csv НЕ перезаписываем: новые серии дописываются к уже
+# посчитанным точкам того же эксперимента; заголовок — только для нового файла.
+if [ ! -f "$CSV_FILE" ]; then
+    echo "run_id,N,procs,iteration,time_sec,exit_code" > "$CSV_FILE"
+fi
 
 # hostfile'ы: full — все узлы, single — только manager
 : > "$HOSTFILE_FULL"
@@ -275,7 +284,10 @@ trap 'echo ""; echo "Прервано: убиваю локальный mpirun...
 
 TOTAL=$(( ${#P_LIST_REV[@]} * ${#N_LIST[@]} * REPEATS ))
 DONE=0
-RUN_ID=0
+# Нумерация run_* продолжается от последнего существующего каталога: новая
+# серия дописывается к тому же эксперименту, не затирая старые прогоны.
+RUN_ID=$(ls -d "$EXP_DIR"/run_* 2>/dev/null | sed 's/.*run_//' | sort -n | tail -1)
+RUN_ID=${RUN_ID:-0}
 echo "=== Запуск эксперимента: $EXP_NAME ($TOTAL прогонов, последовательно) ==="
 
 for P in "${P_LIST_REV[@]}"; do
