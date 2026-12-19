@@ -19,19 +19,20 @@ END = "<!-- CODE-APPENDIX:END -->"
 
 # (название этапа, ветка) — в порядке разделов «Ход работы» отчёта
 STAGES = [
-    ("Исходная последовательная версия", "main"),
-    ("Простая оптимизация (simple-optimize)", "reis-simple-optimize"),
-    ("Параллелизм по гиперплоскостям (omp-hyperplane)", "reis-omp-hyperplane"),
+    ("Исходная последовательная версия", "main", "main.c"),
+    ("Простая оптимизация (simple-optimize)", "reis-simple-optimize", "main.c"),
+    ("Параллелизм по гиперплоскостям (omp-hyperplane)", "reis-omp-hyperplane", "main.c"),
     ("Снижение расходов на создание нитей (omp-hyperplane-thread-init)",
-     "reis-hyperplane-thread-init"),
+     "reis-hyperplane-thread-init", "main.c"),
     ("Раскладка массива по гиперплоскостям (omp-hyperplane-lauout-change-test)",
-     "reis-omp-hyperplane-lauout-change-test"),
-    ("Директива tasks (omp-hyperplane-tasks)", "reis-omp-hyperplane-tasks"),
+     "reis-omp-hyperplane-lauout-change-test", "main.c"),
+    ("Директива tasks (omp-hyperplane-tasks)", "reis-omp-hyperplane-tasks", "main.c"),
+    ("Параллелизм по k-слоям (MPI)", "reis-mpi-1-my", "my-mpi/main.c"),
 ]
 
 
-def get_code(branch):
-    r = subprocess.run(["git", "show", f"{branch}:main.c"], cwd=REPO,
+def get_code(branch, path="main.c"):
+    r = subprocess.run(["git", "show", f"{branch}:{path}"], cwd=REPO,
                        capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit(f"ОШИБКА: не удалось получить {branch}:main.c: {r.stderr.strip()}")
@@ -49,17 +50,17 @@ def numbered(code):
 def build_section():
     parts = [
         START,
-        "## Приложение. Листинги программ",
+        "# Приложение. Листинги программ",
         "",
         "Листинги `main.c` из веток разработки — в порядке этапов из «Хода работы».",
         "",
     ]
-    for title, branch in STAGES:
+    for title, branch, path in STAGES:
         parts += [
-            f"### {title} — ветка `{branch}`",
+            f"## {title} — ветка `{branch}`",
             "",
             "```c",
-            numbered(get_code(branch)),
+            numbered(get_code(branch, path)),
             "```",
             "",
         ]
