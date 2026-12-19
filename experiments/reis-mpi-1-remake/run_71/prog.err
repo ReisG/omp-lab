@@ -1,0 +1,13 @@
+Authorization required, but no authorization protocol specified
+Authorization required, but no authorization protocol specified
+Assertion failed in file ./src/include/mpir_request.h at line 446: req != NULL
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x223cdf) [0x752948623cdf]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20fe6e8) [0x75294a4fe6e8]
+/lib/x86_64-linux-gnu/libmpich.so.12(+0x20ffa1f) [0x75294a4ffa1f]
+/lib/x86_64-linux-gnu/libmpich.so.12(MPI_Recv+0x47c) [0x75294851246c]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-remake/bins/prog_N500_opt0(+0x1f38) [0x5b50ceb59f38]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-remake/bins/prog_N500_opt0(+0x13ba) [0x5b50ceb593ba]
+/lib/x86_64-linux-gnu/libc.so.6(+0x29d90) [0x752948029d90]
+/lib/x86_64-linux-gnu/libc.so.6(__libc_start_main+0x80) [0x752948029e40]
+/home/gpadmin/reis-mpi-folder/omp-lab/experiments/reis-mpi-1-remake/bins/prog_N500_opt0(+0x1725) [0x5b50ceb59725]
+Abort(1) on node 1: Internal error
