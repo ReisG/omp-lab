@@ -67,7 +67,7 @@ PY
 
 # --- DOCX ---
 pandoc "$TMP_MD" \
-  --from=markdown \
+  --from=markdown-implicit_figures \
   --resource-path="$REPO_ROOT" \
   --reference-doc="$REF" \
   --output="$OUT_DIR/otchet.docx"
@@ -113,12 +113,12 @@ command -v xelatex >/dev/null 2>&1 && PDF_ENGINE=xelatex
 [ -z "$PDF_ENGINE" ] && command -v lualatex >/dev/null 2>&1 && PDF_ENGINE=lualatex
 
 pandoc "$TMP_MD" \
-  --from=markdown \
+  --from=markdown-implicit_figures \
   --resource-path="$REPO_ROOT" \
   --pdf-engine="${PDF_ENGINE:-xelatex}" \
   -V fontsize=14pt \
   -V mainfont="Times New Roman" \
-  -V header-includes='\usepackage[paper=a4paper,left=3cm,right=1.5cm,top=2cm,bottom=2cm,footskip=1.25cm]{geometry}\linespread{1.5}\selectfont\setlength{\parindent}{1.25cm}\setlength{\parskip}{0pt}' \
+  -V header-includes='\usepackage{indentfirst}\usepackage[paper=a4paper,left=3cm,right=1.5cm,top=2cm,bottom=2cm,footskip=1.25cm]{geometry}\linespread{1.5}\selectfont\setlength{\parindent}{1.25cm}\setlength{\parskip}{0pt}\setlength{\emergencystretch}{3em}' \
   -s -o "$OUT_DIR/otchet.tex"
 
 # пути к картинкам делаем относительными от каталога report/out/ (нужен
@@ -129,7 +129,7 @@ python3 - "$OUT_DIR/otchet.tex" <<'PY'
 import re, sys
 p = sys.argv[1]
 s = open(p, encoding="utf-8").read()
-s2 = re.sub(r'(\\includegraphics(?:\[[^\]]*\])?\{)(?:\.\./|\./)*(src/|experiments/)',
+s2 = re.sub(r'(\\includegraphics(?:\[[^\]]*\])?\{)(?:\.\./|\./)*(src/|experiments/|scratch/)',
             r'\1../../\2', s)
 s2 = re.sub(r',alt=\{[^}]*\}', '', s2)
 # убираем линии booktabs вокруг таблиц-рисунков (в отчёте только рисунки)

@@ -106,7 +106,7 @@
 \setlength{\emergencystretch}{3em} % prevent overfull lines
 \providecommand{\tightlist}{%
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
-\usepackage[paper=a4paper,left=3cm,right=1.5cm,top=2cm,bottom=2cm,footskip=1.25cm]{geometry}\linespread{1.5}\selectfont\setlength{\parindent}{1.25cm}\setlength{\parskip}{0pt}
+\usepackage{indentfirst}\usepackage[paper=a4paper,left=3cm,right=1.5cm,top=2cm,bottom=2cm,footskip=1.25cm]{geometry}\linespread{1.5}\selectfont\setlength{\parindent}{1.25cm}\setlength{\parskip}{0pt}\setlength{\emergencystretch}{3em}
 \usepackage{bookmark}
 \IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
 \urlstyle{same}
@@ -143,7 +143,7 @@ OpenMP}\label{ux447ux430ux441ux442ux44c-1.-ux43fux430ux440ux430ux43bux43bux435ux
 Представленна программа для вычисления значений в ячейках трёхмерной
 матрицы. Требуется распараллелить данную программу, провести замеры
 времени выполнения при разных предоставленных ресурсах (количестве
-доступных потоков) от размера сходных данных
+доступных потоков) от размера сходных данных.
 
 \subsubsection{Оценка сложности
 вычислений}\label{ux43eux446ux435ux43dux43aux430-ux441ux43bux43eux436ux43dux43eux441ux442ux438-ux432ux44bux447ux438ux441ux43bux435ux43dux438ux439}
@@ -264,7 +264,7 @@ OpenMP}\label{ux447ux430ux441ux442ux44c-1.-ux43fux430ux440ux430ux43bux43bux435ux
 
 В данном пункте будет сравнение времени выполнения программы, полученной
 на данном этапе, программы, полученной на предыдущем этапе и исходной
-однопоточной версией. Для обображения эффективности были использованы
+однопоточной версией. Для отображения эффективности были использованы
 температурные карты.
 
 \subsubsection{Простая оптимизация параллельной программы
@@ -369,7 +369,7 @@ parallel for. Было сделано следующее:
 (omp-hyperplane-thread-init)}\label{ux441ux43dux438ux436ux435ux43dux438ux435-ux440ux430ux441ux445ux43eux434ux43eux432-ux43dux430-ux441ux43eux437ux434ux430ux43dux438ux435-ux43dux438ux442ux435ux439-omp-hyperplane-thread-init}
 
 В данном эксперименте я хочу показать эффективность перемещения события
-создания нити перед всемм параллельными блоками с работами. Тем самым
+создания нити перед всем параллельными блоками с работами. Тем самым
 хочется показать, что мы можем уменьшить накладные расходы на создание
 нитей засчёт этого ускорить выполнение.
 
@@ -487,37 +487,153 @@ openmp.}\label{ux440ux435ux437ux443ux43bux44cux442ux430ux442ux44b-ux438ux441ux44
 По результатам произведённых замеров, можно сделать следующие выводы: -
 Учитывание работы кеша чрезвычайно важно для ускорения работы не только
 последовательной, но и параллельной программы. Частые промахи миио кеша
-будут давать большие простои процессора. - Распараллеливание программы
-может существенно ускорить выполение программы, но так же влечёт за
-собой дополнительные расходы на порождение у уничтожение нитей,
-синхронизацию нитей. Ввиду этого реальное время выполнение программы
-(Время выполнения, умноженное на число логических процессоров,
-выполняющих программу) может быть существенно выше, чем время выполнения
-последовательной программы. Подобные проблемы не позволяют нам получить
-выигрыш во времени, кратный числу используемых процессоров. В данной
-работе вы пытались избавиться от накладных расходов, связанных с
-многократным созданием нитей, однако получили неудовлетворительные
-результаты. Это вероятно связано с дополнительной барьерной
-синхронизацией, которую вы были вынуждены создать, чтобы сохранить
-корректность программы. - В оптимизируемой программе была обнаружена
-возможность проводить вычисления по гиперплоскостям, задаваемых
-уравнением \(i + j + k = h\). Однако ввиду неоптимального расположения
-массива в памяти наблюдалось много промахов мимо кеша. Мы показали, что
-изменение порядка расположение элементов в массиве может существенно
-сократить время работы программы засчёт более частого попадания в кеш. -
-По данным полученным при тестировании дикективы tasks мы не может
-однозначно определить преимущества её перед директивой for. Эксперименты
-были проведены на локальной машине и не могу быть должным образом
-оценены.
+будут давать большие простои процессора.
 
-\subsection{Приложение. Листинги
+\begin{itemize}
+\item
+  Распараллеливание программы может существенно ускорить выполение
+  программы, но так же влечёт за собой дополнительные расходы на
+  порождение у уничтожение нитей, синхронизацию нитей. Ввиду этого
+  реальное время выполнение программы (Время выполнения, умноженное на
+  число логических процессоров, выполняющих программу) может быть
+  существенно выше, чем время выполнения последовательной программы.
+  Подобные проблемы не позволяют нам получить выигрыш во времени,
+  кратный числу используемых процессоров. В данной работе мы пытались
+  избавиться от накладных расходов, связанных с многократным созданием
+  нитей, однако получили неудовлетворительные результаты. Это вероятно
+  связано с дополнительной барьерной синхронизацией, которую вы были
+  вынуждены создать, чтобы сохранить корректность программы.
+\item
+  В оптимизируемой программе была обнаружена возможность проводить
+  вычисления по гиперплоскостям, задаваемых уравнением
+  \(i + j + k = h\). Однако ввиду неоптимального расположения массива в
+  памяти наблюдалось много промахов мимо кеша. Мы показали, что
+  изменение порядка расположение элементов в массиве может существенно
+  сократить время работы программы засчёт более частого попадания в кеш.
+\item
+  По данным полученным при тестировании дикективы tasks мы не может
+  однозначно определить преимущества её перед директивой for.
+  Эксперименты были проведены на локальной машине и не могу быть должным
+  образом оценены.
+\end{itemize}
+
+\section{Часть 2. Параллельная версия на
+MPI}\label{ux447ux430ux441ux442ux44c-2.-ux43fux430ux440ux430ux43bux43bux435ux43bux44cux43dux430ux44f-ux432ux435ux440ux441ux438ux44f-ux43dux430-mpi}
+
+\subsection{Декомпозиция и обмен
+данными}\label{ux434ux435ux43aux43eux43cux43fux43eux437ux438ux446ux438ux44f-ux438-ux43eux431ux43cux435ux43d-ux434ux430ux43dux43dux44bux43cux438}
+
+В случае MPI я решил уйти от использования раскладки массива по
+гиперплоскостям для решения задачи, вернутся к обычной раскладке массива
+и применить технику конвеера. Будем считать операцию вычисления значений
+массива A{[}k{]}{[}j{]} одной тяжёлой операцей. Тогда у нас будет
+порядка \(N^2\) величин, которые нужно расчитать на одной эпохе
+релаксации. Будем для синхронизации использовать сообщения.
+
+Распределим воркеров по одному на одну координату \(k\), когда они
+закончатся, мы будет прикреплять воркеров с самого начала списка. У
+каждого воркера будет задача - посчитать гиперплоскость \(k = k_0\). При
+этом, для подсчёта \(j\) полоски требуется только что посчитанная \(j\)
+предыдущего воркера и старая полоска \(j\) следующего воркера.
+Получается, что он должен получить старую полоску старого воркера (что
+можно отправить заблаговременно асинхронно), и полоску предыдущего
+воркера, которого придётся подождать. После окончания ожидания, он
+должен посчитать свою полоску, затем, разослать данные своим соседям,
+затем повторить приведённый алгоритм для строки \(j + 1\).
+
+При дожной аккуратности, все посылки можно проводить ассинхронно, тем
+самым почти полностью убрать накладные расходы на синхронизацию. В
+предложенной реализации, явная синхронизация происходит только во время
+окончания релаксации. Там должна выполнится операция редуцирования
+\(eps\) для определения нужды в дополнительной итерации.
+
+Поговорим про запуск программы. С запускам этой программы в конце
+семестра была большая проблема - было невозможно пробить очередь.
+Единственное моё решение проблемы - поднять свой кластер. В инстутите
+ИСП РАН мне предоставили 3 узла, каждый по 16 логических ядер,
+соединёные сетью 1 Гбит/с. Процессоры 11th Gen Intel(R) Core(TM)
+i7-11700 @ 2.50GHz.
+
+\subsection{Замеры производительности и
+масштабируемость}\label{ux437ux430ux43cux435ux440ux44b-ux43fux440ux43eux438ux437ux432ux43eux434ux438ux442ux435ux43bux44cux43dux43eux441ux442ux438-ux438-ux43cux430ux441ux448ux442ux430ux431ux438ux440ux443ux435ux43cux43eux441ux442ux44c}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\centering\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\centering\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\begin{minipage}[b]{\linewidth}\centering
+\includegraphics[width=7.5cm,height=\textheight,keepaspectratio]{../../experiments/reis-omp-hyperplain-layout-change-test/heatmap_mean.png}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\includegraphics[width=7.5cm,height=\textheight,keepaspectratio]{../../scratch/split_old/heatmap_mean.png}
+\end{minipage} \\
+\endhead
+\endlastfoot
+\emph{Рис. 13. Время выполнения программы с parallel for и изменённым
+обходом массива (Polus)} & \emph{Рис. 14. Время выполнения программы mpi
+с использованием конвеера (lab claster) - без оптимизации порядка} \\
+\end{longtable}
+}
+
+На графике для LAN кластера видно, что как только мы достигаем 16 ядер
+(выходим за пределы одного узла), то мы начинаем упиратся в сеть. Есть
+предложение, что MPI неэффективно расположил процессы. Если разположить
+первые 16 процессов строго за первым узлом, следующие 16 - за вторым, а
+последние 16 за третьим, то можно добится чуть лучших результатов, ввиду
+уменьшения сетевых обменов. Это можно достигнуть ввиду того, что
+процессы обмениваются призрачными массивами только со своими соседями,
+хотя и есть операция редукции, однако, которую, гипотетически, можно
+уместить в два между ближайшими узлами (мысли насчёт числа процессов
+16-32, для 3 узлов нужно ещё подумать).
+
+Под данным видно, что MPI на одном узле как будто сильно обгоняет omp,
+но я думаю, это ввиду того, что мы использовали совмем другую
+архитектуру. Но зато на данном кластере очень заметно проседает
+скорость, когда общение идёт между узлами (это показывает себя скорость
+1 Гбит/c против 100 Гбит/c).
+
+После этого я добавил вычисления для некоторых других конфигураций с
+притензией к тому. Где будут располагаться мои процессы. После этого
+вычисления я поменял тактику и для \(N = (30, 50, 70, 90, 1000)\) и
+количества процессов \((10, 20, 40)\) провел дополнительные вычисления.
+Вот результаты:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\centering\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\centering\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\begin{minipage}[b]{\linewidth}\centering
+\includegraphics[width=7.5cm,height=\textheight,keepaspectratio]{../../experiments/reis-omp-hyperplain-layout-change-test/heatmap_mean.png}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
+\includegraphics[width=7.5cm,height=\textheight,keepaspectratio]{../../scratch/split_new/heatmap_mean.png}
+\end{minipage} \\
+\endhead
+\endlastfoot
+\emph{Рис. 15. Время выполнения программы с parallel for и изменённым
+обходом массива (Polus)} & \emph{Рис. 16. Время выполнения программы mpi
+с использованием конвеера (lab claster) - с оптимизацией порядка} \\
+\end{longtable}
+}
+
+По графику MPI на данном кластере прямо сильно лучше, чем omp на polus.
+Возникает вопрос в чём проблема: в полюсе или программе на omp.
+
+\subsection{Выводы по
+MPI}\label{ux432ux44bux432ux43eux434ux44b-ux43fux43e-mpi}
+
+На поднял свой кластер для вычислений и выполнил вычисления. По
+полученным данным мы не можем точно сказать, из-за чего у нас получился
+прирост производительности: из-за смены кластера или из-за использования
+MPI. Использование MPI достаточно нетрудозатратно, и очень эффективно
+использовать его в плане экономии человеских ресурсов и даёт очень
+хороший прирост.
+
+\section{Приложение. Листинги
 программ}\label{ux43fux440ux438ux43bux43eux436ux435ux43dux438ux435.-ux43bux438ux441ux442ux438ux43dux433ux438-ux43fux440ux43eux433ux440ux430ux43cux43c}
 
 Листинги \texttt{main.c} из веток разработки --- в порядке этапов из
 «Хода работы».
 
-\subsubsection{\texorpdfstring{Исходная последовательная версия ---
-ветка
+\subsection{\texorpdfstring{Исходная последовательная версия --- ветка
 \texttt{main}}{Исходная последовательная версия --- ветка main}}\label{ux438ux441ux445ux43eux434ux43dux430ux44f-ux43fux43eux441ux43bux435ux434ux43eux432ux430ux442ux435ux43bux44cux43dux430ux44f-ux432ux435ux440ux441ux438ux44f-ux432ux435ux442ux43aux430-main}
 
 \begingroup\linespread{1}\fontsize{9}{10.5}\selectfont\begin{Shaded}
@@ -619,7 +735,7 @@ openmp.}\label{ux440ux435ux437ux443ux43bux44cux442ux430ux442ux44b-ux438ux441ux44
 \end{Highlighting}
 \end{Shaded}\endgroup
 
-\subsubsection{\texorpdfstring{Простая оптимизация (simple-optimize) ---
+\subsection{\texorpdfstring{Простая оптимизация (simple-optimize) ---
 ветка
 \texttt{reis-simple-optimize}}{Простая оптимизация (simple-optimize) --- ветка reis-simple-optimize}}\label{ux43fux440ux43eux441ux442ux430ux44f-ux43eux43fux442ux438ux43cux438ux437ux430ux446ux438ux44f-simple-optimize-ux432ux435ux442ux43aux430-reis-simple-optimize}
 
@@ -728,7 +844,7 @@ openmp.}\label{ux440ux435ux437ux443ux43bux44cux442ux430ux442ux44b-ux438ux441ux44
 \end{Highlighting}
 \end{Shaded}\endgroup
 
-\subsubsection{\texorpdfstring{Параллелизм по гиперплоскостям
+\subsection{\texorpdfstring{Параллелизм по гиперплоскостям
 (omp-hyperplane) --- ветка
 \texttt{reis-omp-hyperplane}}{Параллелизм по гиперплоскостям (omp-hyperplane) --- ветка reis-omp-hyperplane}}\label{ux43fux430ux440ux430ux43bux43bux435ux43bux438ux437ux43c-ux43fux43e-ux433ux438ux43fux435ux440ux43fux43bux43eux441ux43aux43eux441ux442ux44fux43c-omp-hyperplane-ux432ux435ux442ux43aux430-reis-omp-hyperplane}
 
@@ -854,7 +970,7 @@ openmp.}\label{ux440ux435ux437ux443ux43bux44cux442ux430ux442ux44b-ux438ux441ux44
 \end{Highlighting}
 \end{Shaded}\endgroup
 
-\subsubsection{\texorpdfstring{Снижение расходов на создание нитей
+\subsection{\texorpdfstring{Снижение расходов на создание нитей
 (omp-hyperplane-thread-init) --- ветка
 \texttt{reis-hyperplane-thread-init}}{Снижение расходов на создание нитей (omp-hyperplane-thread-init) --- ветка reis-hyperplane-thread-init}}\label{ux441ux43dux438ux436ux435ux43dux438ux435-ux440ux430ux441ux445ux43eux434ux43eux432-ux43dux430-ux441ux43eux437ux434ux430ux43dux438ux435-ux43dux438ux442ux435ux439-omp-hyperplane-thread-init-ux432ux435ux442ux43aux430-reis-hyperplane-thread-init}
 
@@ -987,7 +1103,7 @@ openmp.}\label{ux440ux435ux437ux443ux43bux44cux442ux430ux442ux44b-ux438ux441ux44
 \end{Highlighting}
 \end{Shaded}\endgroup
 
-\subsubsection{\texorpdfstring{Раскладка массива по гиперплоскостям
+\subsection{\texorpdfstring{Раскладка массива по гиперплоскостям
 (omp-hyperplane-lauout-change-test) --- ветка
 \texttt{reis-omp-hyperplane-lauout-change-test}}{Раскладка массива по гиперплоскостям (omp-hyperplane-lauout-change-test) --- ветка reis-omp-hyperplane-lauout-change-test}}\label{ux440ux430ux441ux43aux43bux430ux434ux43aux430-ux43cux430ux441ux441ux438ux432ux430-ux43fux43e-ux433ux438ux43fux435ux440ux43fux43bux43eux441ux43aux43eux441ux442ux44fux43c-omp-hyperplane-lauout-change-test-ux432ux435ux442ux43aux430-reis-omp-hyperplane-lauout-change-test}
 
@@ -1119,8 +1235,8 @@ openmp.}\label{ux440ux435ux437ux443ux43bux44cux442ux430ux442ux44b-ux438ux441ux44
 \end{Highlighting}
 \end{Shaded}\endgroup
 
-\subsubsection{\texorpdfstring{Директива tasks (omp-hyperplane-tasks)
---- ветка
+\subsection{\texorpdfstring{Директива tasks (omp-hyperplane-tasks) ---
+ветка
 \texttt{reis-omp-hyperplane-tasks}}{Директива tasks (omp-hyperplane-tasks) --- ветка reis-omp-hyperplane-tasks}}\label{ux434ux438ux440ux435ux43aux442ux438ux432ux430-tasks-omp-hyperplane-tasks-ux432ux435ux442ux43aux430-reis-omp-hyperplane-tasks}
 
 \begingroup\linespread{1}\fontsize{9}{10.5}\selectfont\begin{Shaded}
@@ -1267,23 +1383,261 @@ openmp.}\label{ux440ux435ux437ux443ux43bux44cux442ux430ux442ux44b-ux438ux441ux44
 \end{Highlighting}
 \end{Shaded}\endgroup
 
-\section{Часть 2. Параллельная версия на MPI (в
-разработке)}\label{ux447ux430ux441ux442ux44c-2.-ux43fux430ux440ux430ux43bux43bux435ux43bux44cux43dux430ux44f-ux432ux435ux440ux441ux438ux44f-ux43dux430-mpi-ux432-ux440ux430ux437ux440ux430ux431ux43eux442ux43aux435}
+\subsection{\texorpdfstring{Параллелизм по k-слоям (MPI) --- ветка
+\texttt{reis-mpi-1-my}}{Параллелизм по k-слоям (MPI) --- ветка reis-mpi-1-my}}\label{ux43fux430ux440ux430ux43bux43bux435ux43bux438ux437ux43c-ux43fux43e-k-ux441ux43bux43eux44fux43c-mpi-ux432ux435ux442ux43aux430-reis-mpi-1-my}
 
-\emph{Раздел будет дополнен по мере выполнения второй части лабораторной
-работы.}
+\begingroup\linespread{1}\fontsize{9}{10.5}\selectfont\begin{Shaded}
+\begin{Highlighting}[]
+  \DecValTok{1} \OperatorTok{|}\NormalTok{ \#include }\OperatorTok{\textless{}}\NormalTok{math}\OperatorTok{.}\NormalTok{h}\OperatorTok{\textgreater{}}
+  \DecValTok{2} \OperatorTok{|}\NormalTok{ \#include }\OperatorTok{\textless{}}\NormalTok{stdlib}\OperatorTok{.}\NormalTok{h}\OperatorTok{\textgreater{}}
+  \DecValTok{3} \OperatorTok{|}\NormalTok{ \#include }\OperatorTok{\textless{}}\NormalTok{stdio}\OperatorTok{.}\NormalTok{h}\OperatorTok{\textgreater{}}
+  \DecValTok{4} \OperatorTok{|}\NormalTok{ \#include }\OperatorTok{\textless{}}\NormalTok{mpi}\OperatorTok{.}\NormalTok{h}\OperatorTok{\textgreater{}}
+  \DecValTok{5} \OperatorTok{|} 
+  \DecValTok{6} \OperatorTok{|}\NormalTok{ \#define Max}\OperatorTok{(}\NormalTok{a}\OperatorTok{,}\NormalTok{ b}\OperatorTok{)} \OperatorTok{((}\NormalTok{a}\OperatorTok{)} \OperatorTok{\textgreater{}} \OperatorTok{(}\NormalTok{b}\OperatorTok{)} \OperatorTok{?} \OperatorTok{(}\NormalTok{a}\OperatorTok{)} \OperatorTok{:} \OperatorTok{(}\NormalTok{b}\OperatorTok{))}
+  \DecValTok{7} \OperatorTok{|} 
+  \DecValTok{8} \OperatorTok{|}\NormalTok{ \#ifndef N}
+  \DecValTok{9} \OperatorTok{|}\NormalTok{ \#define N }\OperatorTok{(}\DecValTok{2} \OperatorTok{*} \DecValTok{2} \OperatorTok{*} \DecValTok{2} \OperatorTok{*} \DecValTok{2} \OperatorTok{*} \DecValTok{2} \OperatorTok{*} \DecValTok{2} \OperatorTok{+} \DecValTok{2}\OperatorTok{)}
+ \DecValTok{10} \OperatorTok{|}\NormalTok{ \#endif}
+ \DecValTok{11} \OperatorTok{|}\NormalTok{ \#ifndef ITMAX}
+ \DecValTok{12} \OperatorTok{|}\NormalTok{ \#define ITMAX }\DecValTok{100}
+ \DecValTok{13} \OperatorTok{|}\NormalTok{ \#endif}
+ \DecValTok{14} \OperatorTok{|} 
+ \DecValTok{15} \OperatorTok{|} \DataTypeTok{int}\NormalTok{ rank}\OperatorTok{,}\NormalTok{ worldsize}\OperatorTok{;}
+ \DecValTok{16} \OperatorTok{|} \DataTypeTok{int}\NormalTok{ box\_amount}\OperatorTok{;}
+ \DecValTok{17} \OperatorTok{|} 
+ \DecValTok{18} \OperatorTok{|} \DataTypeTok{double}\NormalTok{ maxeps }\OperatorTok{=} \FloatTok{1e{-}8}\OperatorTok{;}
+ \DecValTok{19} \OperatorTok{|} \DataTypeTok{int}\NormalTok{ itmax }\OperatorTok{=}\NormalTok{ ITMAX}\OperatorTok{;}
+ \DecValTok{20} \OperatorTok{|} \DataTypeTok{double}\NormalTok{ eps}\OperatorTok{;}
+ \DecValTok{21} \OperatorTok{|} 
+ \DecValTok{22} \OperatorTok{|} \CommentTok{// Локальные слои процесса: A[k / worldsize][j * N + i]}
+ \DecValTok{23} \OperatorTok{|} \DataTypeTok{double} \OperatorTok{**}\NormalTok{A }\OperatorTok{=}\NormalTok{ NULL}\OperatorTok{;}
+ \DecValTok{24} \OperatorTok{|} \CommentTok{// Правые призрачные слои (k + 1): инициализируются локально, обновляются на месте через MPI\_Irecv}
+ \DecValTok{25} \OperatorTok{|} \DataTypeTok{double} \OperatorTok{**}\NormalTok{right\_ghost }\OperatorTok{=}\NormalTok{ NULL}\OperatorTok{;}
+ \DecValTok{26} \OperatorTok{|} \CommentTok{// Неизменная граница k = 0 (нужна только владельцу k = 1, т.е. rank == 1)}
+ \DecValTok{27} \OperatorTok{|} \DataTypeTok{double} \OperatorTok{*}\NormalTok{slice\_zero }\OperatorTok{=}\NormalTok{ NULL}\OperatorTok{;}
+ \DecValTok{28} \OperatorTok{|} \CommentTok{// Массив запросов для неблокирующих обменов одной итерации}
+ \DecValTok{29} \OperatorTok{|}\NormalTok{ MPI\_Request }\OperatorTok{*}\NormalTok{reqs }\OperatorTok{=}\NormalTok{ NULL}\OperatorTok{;}
+ \DecValTok{30} \OperatorTok{|} 
+ \DecValTok{31} \OperatorTok{|}\NormalTok{ \#define index}\OperatorTok{(}\NormalTok{arr}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,}\NormalTok{ i}\OperatorTok{)} \OperatorTok{((}\NormalTok{arr}\OperatorTok{)[(}\NormalTok{j}\OperatorTok{)} \OperatorTok{*}\NormalTok{ N }\OperatorTok{+} \OperatorTok{(}\NormalTok{i}\OperatorTok{)])}
+ \DecValTok{32} \OperatorTok{|}\NormalTok{ \#define AAccess}\OperatorTok{(}\NormalTok{k}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,}\NormalTok{ i}\OperatorTok{)} \OperatorTok{(}\NormalTok{index}\OperatorTok{(}\NormalTok{A}\OperatorTok{[(}\NormalTok{k}\OperatorTok{)} \OperatorTok{/}\NormalTok{ worldsize}\OperatorTok{],}\NormalTok{ j}\OperatorTok{,}\NormalTok{ i}\OperatorTok{))}
+ \DecValTok{33} \OperatorTok{|} 
+ \DecValTok{34} \OperatorTok{|} \DataTypeTok{static} \KeywordTok{inline} \DataTypeTok{int}\NormalTok{ Active}\OperatorTok{(}\DataTypeTok{int}\NormalTok{ i}\OperatorTok{,} \DataTypeTok{int}\NormalTok{ j}\OperatorTok{,} \DataTypeTok{int}\NormalTok{ k}\OperatorTok{)}
+ \DecValTok{35} \OperatorTok{|} \OperatorTok{\{}
+ \DecValTok{36} \OperatorTok{|}     \DataTypeTok{double}\NormalTok{ x }\OperatorTok{=} \OperatorTok{(}\DataTypeTok{double}\OperatorTok{)}\NormalTok{i }\OperatorTok{/} \OperatorTok{(}\NormalTok{N }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{);}
+ \DecValTok{37} \OperatorTok{|}     \DataTypeTok{double}\NormalTok{ y }\OperatorTok{=} \OperatorTok{(}\DataTypeTok{double}\OperatorTok{)}\NormalTok{j }\OperatorTok{/} \OperatorTok{(}\NormalTok{N }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{);}
+ \DecValTok{38} \OperatorTok{|}     \DataTypeTok{double}\NormalTok{ r2 }\OperatorTok{=} \OperatorTok{(}\NormalTok{x }\OperatorTok{{-}} \FloatTok{0.5}\OperatorTok{)} \OperatorTok{*} \OperatorTok{(}\NormalTok{x }\OperatorTok{{-}} \FloatTok{0.5}\OperatorTok{)} \OperatorTok{+} \OperatorTok{(}\NormalTok{y }\OperatorTok{{-}} \FloatTok{0.5}\OperatorTok{)} \OperatorTok{*} \OperatorTok{(}\NormalTok{y }\OperatorTok{{-}} \FloatTok{0.5}\OperatorTok{);}
+ \DecValTok{39} \OperatorTok{|}     \ControlFlowTok{return}\NormalTok{ i }\OperatorTok{\textgreater{}} \DecValTok{0} \OperatorTok{\&\&}\NormalTok{ j }\OperatorTok{\textgreater{}} \DecValTok{0} \OperatorTok{\&\&}\NormalTok{ k }\OperatorTok{\textgreater{}} \DecValTok{0} \OperatorTok{\&\&}
+ \DecValTok{40} \OperatorTok{|}\NormalTok{            i }\OperatorTok{\textless{}}\NormalTok{ N }\OperatorTok{{-}} \DecValTok{1} \OperatorTok{\&\&}\NormalTok{ j }\OperatorTok{\textless{}}\NormalTok{ N }\OperatorTok{{-}} \DecValTok{1} \OperatorTok{\&\&}\NormalTok{ k }\OperatorTok{\textless{}}\NormalTok{ N }\OperatorTok{{-}} \DecValTok{1} \OperatorTok{\&\&}
+ \DecValTok{41} \OperatorTok{|}\NormalTok{            r2 }\OperatorTok{\textgreater{}} \FloatTok{0.035} \OperatorTok{\&\&}\NormalTok{ r2 }\OperatorTok{\textless{}} \FloatTok{0.22} \OperatorTok{\&\&}
+ \DecValTok{42} \OperatorTok{|}\NormalTok{            k }\OperatorTok{\textgreater{}}\NormalTok{ N }\OperatorTok{/} \DecValTok{5} \OperatorTok{\&\&}\NormalTok{ k }\OperatorTok{\textless{}} \DecValTok{4} \OperatorTok{*}\NormalTok{ N }\OperatorTok{/} \DecValTok{5}\OperatorTok{;}
+ \DecValTok{43} \OperatorTok{|} \OperatorTok{\}}
+ \DecValTok{44} \OperatorTok{|} 
+ \DecValTok{45} \OperatorTok{|} \DataTypeTok{static} \DataTypeTok{void}\NormalTok{ init\_slice}\OperatorTok{(}\DataTypeTok{double} \OperatorTok{*}\NormalTok{slice}\OperatorTok{,} \DataTypeTok{int}\NormalTok{ k}\OperatorTok{);}
+ \DecValTok{46} \OperatorTok{|} \DataTypeTok{static} \KeywordTok{inline} \DataTypeTok{double}\NormalTok{ update\_row}\OperatorTok{(}\DataTypeTok{int}\NormalTok{ k}\OperatorTok{,} \DataTypeTok{int}\NormalTok{ j}\OperatorTok{,} \DataTypeTok{const} \DataTypeTok{double} \OperatorTok{*}\NormalTok{left}\OperatorTok{,} \DataTypeTok{const} \DataTypeTok{double} \OperatorTok{*}\NormalTok{right}\OperatorTok{);}
+ \DecValTok{47} \OperatorTok{|} \DataTypeTok{void}\NormalTok{ init}\OperatorTok{(}\DataTypeTok{void}\OperatorTok{);}
+ \DecValTok{48} \OperatorTok{|} \DataTypeTok{void}\NormalTok{ relax}\OperatorTok{(}\DataTypeTok{void}\OperatorTok{);}
+ \DecValTok{49} \OperatorTok{|} \DataTypeTok{void}\NormalTok{ verify}\OperatorTok{(}\DataTypeTok{void}\OperatorTok{);}
+ \DecValTok{50} \OperatorTok{|} 
+ \DecValTok{51} \OperatorTok{|} \DataTypeTok{int}\NormalTok{ main}\OperatorTok{(}\DataTypeTok{int}\NormalTok{ argc}\OperatorTok{,} \DataTypeTok{char} \OperatorTok{**}\NormalTok{argv}\OperatorTok{)}
+ \DecValTok{52} \OperatorTok{|} \OperatorTok{\{}
+ \DecValTok{53} \OperatorTok{|}\NormalTok{     MPI\_Init}\OperatorTok{(\&}\NormalTok{argc}\OperatorTok{,} \OperatorTok{\&}\NormalTok{argv}\OperatorTok{);}
+ \DecValTok{54} \OperatorTok{|}\NormalTok{     MPI\_Comm\_rank}\OperatorTok{(}\NormalTok{MPI\_COMM\_WORLD}\OperatorTok{,} \OperatorTok{\&}\NormalTok{rank}\OperatorTok{);}
+ \DecValTok{55} \OperatorTok{|}\NormalTok{     MPI\_Comm\_size}\OperatorTok{(}\NormalTok{MPI\_COMM\_WORLD}\OperatorTok{,} \OperatorTok{\&}\NormalTok{worldsize}\OperatorTok{);}
+ \DecValTok{56} \OperatorTok{|} 
+ \DecValTok{57} \OperatorTok{|}\NormalTok{     box\_amount }\OperatorTok{=} \OperatorTok{(}\NormalTok{N }\OperatorTok{/}\NormalTok{ worldsize}\OperatorTok{)} \OperatorTok{+} \OperatorTok{(}\NormalTok{N }\OperatorTok{\%}\NormalTok{ worldsize }\OperatorTok{\textgreater{}}\NormalTok{ rank }\OperatorTok{?} \DecValTok{1} \OperatorTok{:} \DecValTok{0}\OperatorTok{);}
+ \DecValTok{58} \OperatorTok{|} 
+ \DecValTok{59} \OperatorTok{|}     \ControlFlowTok{if} \OperatorTok{(}\NormalTok{box\_amount }\OperatorTok{\textgreater{}} \DecValTok{0}\OperatorTok{)} \OperatorTok{\{}
+ \DecValTok{60} \OperatorTok{|}\NormalTok{         A }\OperatorTok{=}\NormalTok{ calloc}\OperatorTok{((}\DataTypeTok{size\_t}\OperatorTok{)}\NormalTok{box\_amount}\OperatorTok{,} \KeywordTok{sizeof}\OperatorTok{(*}\NormalTok{A}\OperatorTok{));}
+ \DecValTok{61} \OperatorTok{|}         \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ b }\OperatorTok{=} \DecValTok{0}\OperatorTok{;}\NormalTok{ b }\OperatorTok{\textless{}}\NormalTok{ box\_amount}\OperatorTok{;} \OperatorTok{++}\NormalTok{b}\OperatorTok{)} \OperatorTok{\{}
+ \DecValTok{62} \OperatorTok{|}\NormalTok{             A}\OperatorTok{[}\NormalTok{b}\OperatorTok{]} \OperatorTok{=}\NormalTok{ calloc}\OperatorTok{((}\DataTypeTok{size\_t}\OperatorTok{)}\NormalTok{N }\OperatorTok{*}\NormalTok{ N}\OperatorTok{,} \KeywordTok{sizeof}\OperatorTok{(**}\NormalTok{A}\OperatorTok{));}
+ \DecValTok{63} \OperatorTok{|}         \OperatorTok{\}}
+ \DecValTok{64} \OperatorTok{|} 
+ \DecValTok{65} \OperatorTok{|}         \ControlFlowTok{if} \OperatorTok{(}\NormalTok{worldsize }\OperatorTok{\textgreater{}} \DecValTok{1} \OperatorTok{\&\&}\NormalTok{ N }\OperatorTok{\textgreater{}} \DecValTok{2}\OperatorTok{)} \OperatorTok{\{}
+ \DecValTok{66} \OperatorTok{|}\NormalTok{             right\_ghost }\OperatorTok{=}\NormalTok{ calloc}\OperatorTok{((}\DataTypeTok{size\_t}\OperatorTok{)}\NormalTok{box\_amount}\OperatorTok{,} \KeywordTok{sizeof}\OperatorTok{(*}\NormalTok{right\_ghost}\OperatorTok{));}
+ \DecValTok{67} \OperatorTok{|}             \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ k }\OperatorTok{=}\NormalTok{ rank}\OperatorTok{;}\NormalTok{ k }\OperatorTok{\textless{}}\NormalTok{ N}\OperatorTok{;}\NormalTok{ k }\OperatorTok{+=}\NormalTok{ worldsize}\OperatorTok{)} \OperatorTok{\{}
+ \DecValTok{68} \OperatorTok{|}                 \ControlFlowTok{if} \OperatorTok{(}\NormalTok{k }\OperatorTok{\textgreater{}=} \DecValTok{1} \OperatorTok{\&\&}\NormalTok{ k }\OperatorTok{\textless{}=}\NormalTok{ N }\OperatorTok{{-}} \DecValTok{2}\OperatorTok{)} \OperatorTok{\{}
+ \DecValTok{69} \OperatorTok{|}\NormalTok{                     right\_ghost}\OperatorTok{[}\NormalTok{k }\OperatorTok{/}\NormalTok{ worldsize}\OperatorTok{]} \OperatorTok{=}\NormalTok{ calloc}\OperatorTok{((}\DataTypeTok{size\_t}\OperatorTok{)}\NormalTok{N }\OperatorTok{*}\NormalTok{ N}\OperatorTok{,} \KeywordTok{sizeof}\OperatorTok{(**}\NormalTok{right\_ghost}\OperatorTok{));}
+ \DecValTok{70} \OperatorTok{|}                 \OperatorTok{\}}
+ \DecValTok{71} \OperatorTok{|}             \OperatorTok{\}}
+ \DecValTok{72} \OperatorTok{|}             \ControlFlowTok{if} \OperatorTok{(}\NormalTok{rank }\OperatorTok{==} \DecValTok{1}\OperatorTok{)} \OperatorTok{\{}
+ \DecValTok{73} \OperatorTok{|}\NormalTok{                 slice\_zero }\OperatorTok{=}\NormalTok{ calloc}\OperatorTok{((}\DataTypeTok{size\_t}\OperatorTok{)}\NormalTok{N }\OperatorTok{*}\NormalTok{ N}\OperatorTok{,} \KeywordTok{sizeof}\OperatorTok{(*}\NormalTok{slice\_zero}\OperatorTok{));}
+ \DecValTok{74} \OperatorTok{|}             \OperatorTok{\}}
+ \DecValTok{75} \OperatorTok{|}             \CommentTok{// На каждую внутреннюю строку каждого слоя максимум 3 запроса:}
+ \DecValTok{76} \OperatorTok{|}             \CommentTok{// 1 MPI\_Irecv (right\_ghost) + 2 MPI\_Isend (вправо и влево)}
+ \DecValTok{77} \OperatorTok{|}\NormalTok{             reqs }\OperatorTok{=}\NormalTok{ malloc}\OperatorTok{((}\DataTypeTok{size\_t}\OperatorTok{)}\DecValTok{3} \OperatorTok{*}\NormalTok{ box\_amount }\OperatorTok{*} \OperatorTok{(}\NormalTok{N }\OperatorTok{{-}} \DecValTok{2}\OperatorTok{)} \OperatorTok{*} \KeywordTok{sizeof}\OperatorTok{(*}\NormalTok{reqs}\OperatorTok{));}
+ \DecValTok{78} \OperatorTok{|}         \OperatorTok{\}}
+ \DecValTok{79} \OperatorTok{|}     \OperatorTok{\}}
+ \DecValTok{80} \OperatorTok{|} 
+ \DecValTok{81} \OperatorTok{|}\NormalTok{     init}\OperatorTok{();}
+ \DecValTok{82} \OperatorTok{|} 
+ \DecValTok{83} \OperatorTok{|}     \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ it }\OperatorTok{=} \DecValTok{1}\OperatorTok{;}\NormalTok{ it }\OperatorTok{\textless{}=}\NormalTok{ itmax}\OperatorTok{;}\NormalTok{ it}\OperatorTok{++)} \OperatorTok{\{}
+ \DecValTok{84} \OperatorTok{|}\NormalTok{         relax}\OperatorTok{();}
+ \DecValTok{85} \OperatorTok{|}         \ControlFlowTok{if} \OperatorTok{(}\NormalTok{rank }\OperatorTok{==} \DecValTok{0}\OperatorTok{)} \OperatorTok{\{}
+ \DecValTok{86} \OperatorTok{|}\NormalTok{             printf}\OperatorTok{(}\StringTok{"it=}\SpecialCharTok{\%4i}\StringTok{   eps=}\SpecialCharTok{\%.12e\textbackslash{}n}\StringTok{"}\OperatorTok{,}\NormalTok{ it}\OperatorTok{,}\NormalTok{ eps}\OperatorTok{);}
+ \DecValTok{87} \OperatorTok{|}         \OperatorTok{\}}
+ \DecValTok{88} \OperatorTok{|}         \ControlFlowTok{if} \OperatorTok{(}\NormalTok{eps }\OperatorTok{\textless{}}\NormalTok{ maxeps}\OperatorTok{)} \ControlFlowTok{break}\OperatorTok{;}
+ \DecValTok{89} \OperatorTok{|}     \OperatorTok{\}}
+ \DecValTok{90} \OperatorTok{|} 
+ \DecValTok{91} \OperatorTok{|}\NormalTok{     verify}\OperatorTok{();}
+ \DecValTok{92} \OperatorTok{|} 
+ \DecValTok{93} \OperatorTok{|}     \ControlFlowTok{if} \OperatorTok{(}\NormalTok{A}\OperatorTok{)} \OperatorTok{\{}
+ \DecValTok{94} \OperatorTok{|}         \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ b }\OperatorTok{=} \DecValTok{0}\OperatorTok{;}\NormalTok{ b }\OperatorTok{\textless{}}\NormalTok{ box\_amount}\OperatorTok{;} \OperatorTok{++}\NormalTok{b}\OperatorTok{)}\NormalTok{ free}\OperatorTok{(}\NormalTok{A}\OperatorTok{[}\NormalTok{b}\OperatorTok{]);}
+ \DecValTok{95} \OperatorTok{|}\NormalTok{         free}\OperatorTok{(}\NormalTok{A}\OperatorTok{);}
+ \DecValTok{96} \OperatorTok{|}     \OperatorTok{\}}
+ \DecValTok{97} \OperatorTok{|}     \ControlFlowTok{if} \OperatorTok{(}\NormalTok{right\_ghost}\OperatorTok{)} \OperatorTok{\{}
+ \DecValTok{98} \OperatorTok{|}         \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ b }\OperatorTok{=} \DecValTok{0}\OperatorTok{;}\NormalTok{ b }\OperatorTok{\textless{}}\NormalTok{ box\_amount}\OperatorTok{;} \OperatorTok{++}\NormalTok{b}\OperatorTok{)}\NormalTok{ free}\OperatorTok{(}\NormalTok{right\_ghost}\OperatorTok{[}\NormalTok{b}\OperatorTok{]);}
+ \DecValTok{99} \OperatorTok{|}\NormalTok{         free}\OperatorTok{(}\NormalTok{right\_ghost}\OperatorTok{);}
+\DecValTok{100} \OperatorTok{|}     \OperatorTok{\}}
+\DecValTok{101} \OperatorTok{|}\NormalTok{     free}\OperatorTok{(}\NormalTok{slice\_zero}\OperatorTok{);}
+\DecValTok{102} \OperatorTok{|}\NormalTok{     free}\OperatorTok{(}\NormalTok{reqs}\OperatorTok{);}
+\DecValTok{103} \OperatorTok{|} 
+\DecValTok{104} \OperatorTok{|}\NormalTok{     MPI\_Finalize}\OperatorTok{();}
+\DecValTok{105} \OperatorTok{|}     \ControlFlowTok{return} \DecValTok{0}\OperatorTok{;}
+\DecValTok{106} \OperatorTok{|} \OperatorTok{\}}
+\DecValTok{107} \OperatorTok{|} 
+\DecValTok{108} \OperatorTok{|} \DataTypeTok{static} \DataTypeTok{void}\NormalTok{ init\_slice}\OperatorTok{(}\DataTypeTok{double} \OperatorTok{*}\NormalTok{slice}\OperatorTok{,} \DataTypeTok{int}\NormalTok{ k}\OperatorTok{)}
+\DecValTok{109} \OperatorTok{|} \OperatorTok{\{}
+\DecValTok{110} \OperatorTok{|}     \DataTypeTok{double}\NormalTok{ z }\OperatorTok{=} \OperatorTok{(}\DataTypeTok{double}\OperatorTok{)}\NormalTok{k }\OperatorTok{/} \OperatorTok{(}\NormalTok{N }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{);}
+\DecValTok{111} \OperatorTok{|}     \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ j }\OperatorTok{=} \DecValTok{0}\OperatorTok{;}\NormalTok{ j }\OperatorTok{\textless{}}\NormalTok{ N}\OperatorTok{;}\NormalTok{ j}\OperatorTok{++)} \OperatorTok{\{}
+\DecValTok{112} \OperatorTok{|}         \DataTypeTok{double}\NormalTok{ y }\OperatorTok{=} \OperatorTok{(}\DataTypeTok{double}\OperatorTok{)}\NormalTok{j }\OperatorTok{/} \OperatorTok{(}\NormalTok{N }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{);}
+\DecValTok{113} \OperatorTok{|}         \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ i }\OperatorTok{=} \DecValTok{0}\OperatorTok{;}\NormalTok{ i }\OperatorTok{\textless{}}\NormalTok{ N}\OperatorTok{;}\NormalTok{ i}\OperatorTok{++)} \OperatorTok{\{}
+\DecValTok{114} \OperatorTok{|}             \DataTypeTok{double}\NormalTok{ x }\OperatorTok{=} \OperatorTok{(}\DataTypeTok{double}\OperatorTok{)}\NormalTok{i }\OperatorTok{/} \OperatorTok{(}\NormalTok{N }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{);}
+\DecValTok{115} \OperatorTok{|}             \DataTypeTok{double}\NormalTok{ r2 }\OperatorTok{=} \OperatorTok{(}\NormalTok{x }\OperatorTok{{-}} \FloatTok{0.5}\OperatorTok{)} \OperatorTok{*} \OperatorTok{(}\NormalTok{x }\OperatorTok{{-}} \FloatTok{0.5}\OperatorTok{)} \OperatorTok{+} \OperatorTok{(}\NormalTok{y }\OperatorTok{{-}} \FloatTok{0.5}\OperatorTok{)} \OperatorTok{*} \OperatorTok{(}\NormalTok{y }\OperatorTok{{-}} \FloatTok{0.5}\OperatorTok{);}
+\DecValTok{116} \OperatorTok{|}             \ControlFlowTok{if} \OperatorTok{(!}\NormalTok{Active}\OperatorTok{(}\NormalTok{i}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,}\NormalTok{ k}\OperatorTok{))}
+\DecValTok{117} \OperatorTok{|}\NormalTok{                 index}\OperatorTok{(}\NormalTok{slice}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,}\NormalTok{ i}\OperatorTok{)} \OperatorTok{=} \FloatTok{0.1} \OperatorTok{+} \FloatTok{0.25} \OperatorTok{*}\NormalTok{ exp}\OperatorTok{({-}}\NormalTok{r2}\OperatorTok{)} \OperatorTok{*}\NormalTok{ cos}\OperatorTok{(}\NormalTok{z}\OperatorTok{);}
+\DecValTok{118} \OperatorTok{|}             \ControlFlowTok{else}
+\DecValTok{119} \OperatorTok{|}\NormalTok{                 index}\OperatorTok{(}\NormalTok{slice}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,}\NormalTok{ i}\OperatorTok{)} \OperatorTok{=} \FloatTok{0.7} \OperatorTok{*} \OperatorTok{(}\FloatTok{2.0} \OperatorTok{+}\NormalTok{ sin}\OperatorTok{(}\FloatTok{3.0} \OperatorTok{*}\NormalTok{ z}\OperatorTok{)} \OperatorTok{+}\NormalTok{ cos}\OperatorTok{(}\NormalTok{x}\OperatorTok{))}
+\DecValTok{120} \OperatorTok{|}                                    \OperatorTok{+} \FloatTok{0.3} \OperatorTok{*}\NormalTok{ index}\OperatorTok{(}\NormalTok{slice}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,}\NormalTok{ i }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{);}
+\DecValTok{121} \OperatorTok{|}         \OperatorTok{\}}
+\DecValTok{122} \OperatorTok{|}     \OperatorTok{\}}
+\DecValTok{123} \OperatorTok{|} \OperatorTok{\}}
+\DecValTok{124} \OperatorTok{|} 
+\DecValTok{125} \OperatorTok{|} \DataTypeTok{void}\NormalTok{ init}\OperatorTok{(}\DataTypeTok{void}\OperatorTok{)}
+\DecValTok{126} \OperatorTok{|} \OperatorTok{\{}
+\DecValTok{127} \OperatorTok{|}     \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ k }\OperatorTok{=}\NormalTok{ rank}\OperatorTok{;}\NormalTok{ k }\OperatorTok{\textless{}}\NormalTok{ N}\OperatorTok{;}\NormalTok{ k }\OperatorTok{+=}\NormalTok{ worldsize}\OperatorTok{)} \OperatorTok{\{}
+\DecValTok{128} \OperatorTok{|}         \DataTypeTok{int}\NormalTok{ loc }\OperatorTok{=}\NormalTok{ k }\OperatorTok{/}\NormalTok{ worldsize}\OperatorTok{;}
+\DecValTok{129} \OperatorTok{|}\NormalTok{         init\_slice}\OperatorTok{(}\NormalTok{A}\OperatorTok{[}\NormalTok{loc}\OperatorTok{],}\NormalTok{ k}\OperatorTok{);}
+\DecValTok{130} \OperatorTok{|}         \ControlFlowTok{if} \OperatorTok{(}\NormalTok{worldsize }\OperatorTok{\textgreater{}} \DecValTok{1} \OperatorTok{\&\&}\NormalTok{ k }\OperatorTok{\textgreater{}=} \DecValTok{1} \OperatorTok{\&\&}\NormalTok{ k }\OperatorTok{\textless{}=}\NormalTok{ N }\OperatorTok{{-}} \DecValTok{2}\OperatorTok{)} \OperatorTok{\{}
+\DecValTok{131} \OperatorTok{|}\NormalTok{             init\_slice}\OperatorTok{(}\NormalTok{right\_ghost}\OperatorTok{[}\NormalTok{loc}\OperatorTok{],}\NormalTok{ k }\OperatorTok{+} \DecValTok{1}\OperatorTok{);}
+\DecValTok{132} \OperatorTok{|}         \OperatorTok{\}}
+\DecValTok{133} \OperatorTok{|}     \OperatorTok{\}}
+\DecValTok{134} \OperatorTok{|}     \ControlFlowTok{if} \OperatorTok{(}\NormalTok{worldsize }\OperatorTok{\textgreater{}} \DecValTok{1} \OperatorTok{\&\&}\NormalTok{ N }\OperatorTok{\textgreater{}} \DecValTok{2} \OperatorTok{\&\&}\NormalTok{ rank }\OperatorTok{==} \DecValTok{1}\OperatorTok{)} \OperatorTok{\{}
+\DecValTok{135} \OperatorTok{|}\NormalTok{         init\_slice}\OperatorTok{(}\NormalTok{slice\_zero}\OperatorTok{,} \DecValTok{0}\OperatorTok{);}
+\DecValTok{136} \OperatorTok{|}     \OperatorTok{\}}
+\DecValTok{137} \OperatorTok{|} \OperatorTok{\}}
+\DecValTok{138} \OperatorTok{|} 
+\DecValTok{139} \OperatorTok{|} \DataTypeTok{static} \KeywordTok{inline} \DataTypeTok{double}\NormalTok{ update\_row}\OperatorTok{(}\DataTypeTok{int}\NormalTok{ k}\OperatorTok{,} \DataTypeTok{int}\NormalTok{ j}\OperatorTok{,} \DataTypeTok{const} \DataTypeTok{double} \OperatorTok{*}\NormalTok{left}\OperatorTok{,} \DataTypeTok{const} \DataTypeTok{double} \OperatorTok{*}\NormalTok{right}\OperatorTok{)}
+\DecValTok{140} \OperatorTok{|} \OperatorTok{\{}
+\DecValTok{141} \OperatorTok{|}     \DataTypeTok{double}\NormalTok{ row\_eps }\OperatorTok{=} \FloatTok{0.0}\OperatorTok{;}
+\DecValTok{142} \OperatorTok{|}     \DataTypeTok{double}\NormalTok{ y }\OperatorTok{=} \OperatorTok{(}\DataTypeTok{double}\OperatorTok{)}\NormalTok{j }\OperatorTok{/} \OperatorTok{(}\NormalTok{N }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{);}
+\DecValTok{143} \OperatorTok{|}     \DataTypeTok{double}\NormalTok{ z }\OperatorTok{=} \OperatorTok{(}\DataTypeTok{double}\OperatorTok{)}\NormalTok{k }\OperatorTok{/} \OperatorTok{(}\NormalTok{N }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{);}
+\DecValTok{144} \OperatorTok{|}     \DataTypeTok{double}\NormalTok{ cy }\OperatorTok{=} \FloatTok{0.8} \OperatorTok{+} \FloatTok{0.1} \OperatorTok{*}\NormalTok{ sin}\OperatorTok{(}\NormalTok{y}\OperatorTok{);}
+\DecValTok{145} \OperatorTok{|}     \DataTypeTok{double}\NormalTok{ cz }\OperatorTok{=} \FloatTok{0.6} \OperatorTok{+} \FloatTok{0.1} \OperatorTok{*}\NormalTok{ exp}\OperatorTok{({-}}\NormalTok{z}\OperatorTok{);}
+\DecValTok{146} \OperatorTok{|} 
+\DecValTok{147} \OperatorTok{|}     \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ i }\OperatorTok{=} \DecValTok{1}\OperatorTok{;}\NormalTok{ i }\OperatorTok{\textless{}}\NormalTok{ N }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{;}\NormalTok{ i}\OperatorTok{++)} \OperatorTok{\{}
+\DecValTok{148} \OperatorTok{|}         \ControlFlowTok{if} \OperatorTok{(!}\NormalTok{Active}\OperatorTok{(}\NormalTok{i}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,}\NormalTok{ k}\OperatorTok{))} \ControlFlowTok{continue}\OperatorTok{;}
+\DecValTok{149} \OperatorTok{|} 
+\DecValTok{150} \OperatorTok{|}         \DataTypeTok{double}\NormalTok{ x }\OperatorTok{=} \OperatorTok{(}\DataTypeTok{double}\OperatorTok{)}\NormalTok{i }\OperatorTok{/} \OperatorTok{(}\NormalTok{N }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{);}
+\DecValTok{151} \OperatorTok{|}         \DataTypeTok{double}\NormalTok{ cx }\OperatorTok{=} \FloatTok{1.0} \OperatorTok{+} \FloatTok{0.1} \OperatorTok{*}\NormalTok{ cos}\OperatorTok{(}\NormalTok{x}\OperatorTok{);}
+\DecValTok{152} \OperatorTok{|}         \DataTypeTok{double}\NormalTok{ old }\OperatorTok{=}\NormalTok{ AAccess}\OperatorTok{(}\NormalTok{k}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,}\NormalTok{ i}\OperatorTok{);}
+\DecValTok{153} \OperatorTok{|}         \DataTypeTok{double}\NormalTok{ b }\OperatorTok{=} \OperatorTok{(}\NormalTok{cx }\OperatorTok{*} \OperatorTok{(}\NormalTok{AAccess}\OperatorTok{(}\NormalTok{k}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,}\NormalTok{ i }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{)} \OperatorTok{+}\NormalTok{ AAccess}\OperatorTok{(}\NormalTok{k}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,}\NormalTok{ i }\OperatorTok{+} \DecValTok{1}\OperatorTok{))}
+\DecValTok{154} \OperatorTok{|}                   \OperatorTok{+}\NormalTok{ cy }\OperatorTok{*} \OperatorTok{(}\NormalTok{AAccess}\OperatorTok{(}\NormalTok{k}\OperatorTok{,}\NormalTok{ j }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{,}\NormalTok{ i}\OperatorTok{)} \OperatorTok{+}\NormalTok{ AAccess}\OperatorTok{(}\NormalTok{k}\OperatorTok{,}\NormalTok{ j }\OperatorTok{+} \DecValTok{1}\OperatorTok{,}\NormalTok{ i}\OperatorTok{))}
+\DecValTok{155} \OperatorTok{|}                   \OperatorTok{+}\NormalTok{ cz }\OperatorTok{*} \OperatorTok{(}\NormalTok{left}\OperatorTok{[}\NormalTok{i }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{]} \OperatorTok{+}\NormalTok{ right}\OperatorTok{[}\NormalTok{i }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{])}
+\DecValTok{156} \OperatorTok{|}                   \OperatorTok{+} \FloatTok{0.4} \OperatorTok{*}\NormalTok{ sin}\OperatorTok{(}\NormalTok{z}\OperatorTok{)} \OperatorTok{*}\NormalTok{ cos}\OperatorTok{(}\NormalTok{x }\OperatorTok{+}\NormalTok{ y}\OperatorTok{))}
+\DecValTok{157} \OperatorTok{|}                   \OperatorTok{/} \OperatorTok{(}\FloatTok{2.0} \OperatorTok{*} \OperatorTok{(}\NormalTok{cx }\OperatorTok{+}\NormalTok{ cy }\OperatorTok{+}\NormalTok{ cz}\OperatorTok{)} \OperatorTok{+} \FloatTok{0.4}\OperatorTok{);}
+\DecValTok{158} \OperatorTok{|}\NormalTok{         AAccess}\OperatorTok{(}\NormalTok{k}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,}\NormalTok{ i}\OperatorTok{)} \OperatorTok{=}\NormalTok{ old }\OperatorTok{+} \FloatTok{0.79} \OperatorTok{*} \OperatorTok{(}\NormalTok{b }\OperatorTok{{-}}\NormalTok{ old}\OperatorTok{);}
+\DecValTok{159} \OperatorTok{|}\NormalTok{         row\_eps }\OperatorTok{=}\NormalTok{ Max}\OperatorTok{(}\NormalTok{row\_eps}\OperatorTok{,}\NormalTok{ fabs}\OperatorTok{(}\NormalTok{AAccess}\OperatorTok{(}\NormalTok{k}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,}\NormalTok{ i}\OperatorTok{)} \OperatorTok{{-}}\NormalTok{ old}\OperatorTok{));}
+\DecValTok{160} \OperatorTok{|}     \OperatorTok{\}}
+\DecValTok{161} \OperatorTok{|}     \ControlFlowTok{return}\NormalTok{ row\_eps}\OperatorTok{;}
+\DecValTok{162} \OperatorTok{|} \OperatorTok{\}}
+\DecValTok{163} \OperatorTok{|} 
+\DecValTok{164} \OperatorTok{|} \DataTypeTok{void}\NormalTok{ relax}\OperatorTok{(}\DataTypeTok{void}\OperatorTok{)}
+\DecValTok{165} \OperatorTok{|} \OperatorTok{\{}
+\DecValTok{166} \OperatorTok{|}     \DataTypeTok{double}\NormalTok{ local\_eps }\OperatorTok{=} \FloatTok{0.0}\OperatorTok{;}
+\DecValTok{167} \OperatorTok{|}     \ControlFlowTok{if} \OperatorTok{(}\NormalTok{N }\OperatorTok{\textless{}=} \DecValTok{2}\OperatorTok{)} \OperatorTok{\{}
+\DecValTok{168} \OperatorTok{|}\NormalTok{         eps }\OperatorTok{=} \FloatTok{0.0}\OperatorTok{;}
+\DecValTok{169} \OperatorTok{|}         \ControlFlowTok{return}\OperatorTok{;}
+\DecValTok{170} \OperatorTok{|}     \OperatorTok{\}}
+\DecValTok{171} \OperatorTok{|} 
+\DecValTok{172} \OperatorTok{|}     \ControlFlowTok{if} \OperatorTok{(}\NormalTok{worldsize }\OperatorTok{==} \DecValTok{1}\OperatorTok{)} \OperatorTok{\{}
+\DecValTok{173} \OperatorTok{|}         \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ k }\OperatorTok{=} \DecValTok{1}\OperatorTok{;}\NormalTok{ k }\OperatorTok{\textless{}}\NormalTok{ N }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{;}\NormalTok{ k}\OperatorTok{++)} \OperatorTok{\{}
+\DecValTok{174} \OperatorTok{|}             \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ j }\OperatorTok{=} \DecValTok{1}\OperatorTok{;}\NormalTok{ j }\OperatorTok{\textless{}}\NormalTok{ N }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{;}\NormalTok{ j}\OperatorTok{++)} \OperatorTok{\{}
+\DecValTok{175} \OperatorTok{|}\NormalTok{                 local\_eps }\OperatorTok{=}\NormalTok{ Max}\OperatorTok{(}\NormalTok{local\_eps}\OperatorTok{,}
+\DecValTok{176} \OperatorTok{|}\NormalTok{                     update\_row}\OperatorTok{(}\NormalTok{k}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,} \OperatorTok{\&}\NormalTok{A}\OperatorTok{[}\NormalTok{k }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{][}\NormalTok{j }\OperatorTok{*}\NormalTok{ N }\OperatorTok{+} \DecValTok{1}\OperatorTok{],} \OperatorTok{\&}\NormalTok{A}\OperatorTok{[}\NormalTok{k }\OperatorTok{+} \DecValTok{1}\OperatorTok{][}\NormalTok{j }\OperatorTok{*}\NormalTok{ N }\OperatorTok{+} \DecValTok{1}\OperatorTok{]));}
+\DecValTok{177} \OperatorTok{|}             \OperatorTok{\}}
+\DecValTok{178} \OperatorTok{|}         \OperatorTok{\}}
+\DecValTok{179} \OperatorTok{|}\NormalTok{         eps }\OperatorTok{=}\NormalTok{ local\_eps}\OperatorTok{;}
+\DecValTok{180} \OperatorTok{|}         \ControlFlowTok{return}\OperatorTok{;}
+\DecValTok{181} \OperatorTok{|}     \OperatorTok{\}}
+\DecValTok{182} \OperatorTok{|} 
+\DecValTok{183} \OperatorTok{|}     \DataTypeTok{int}\NormalTok{ left\_rank  }\OperatorTok{=} \OperatorTok{(}\NormalTok{rank }\OperatorTok{+}\NormalTok{ worldsize }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{)} \OperatorTok{\%}\NormalTok{ worldsize}\OperatorTok{;}
+\DecValTok{184} \OperatorTok{|}     \DataTypeTok{int}\NormalTok{ right\_rank }\OperatorTok{=} \OperatorTok{(}\NormalTok{rank }\OperatorTok{+} \DecValTok{1}\OperatorTok{)} \OperatorTok{\%}\NormalTok{ worldsize}\OperatorTok{;}
+\DecValTok{185} \OperatorTok{|} 
+\DecValTok{186} \OperatorTok{|}     \DataTypeTok{double}\NormalTok{ left}\OperatorTok{[}\NormalTok{N }\OperatorTok{{-}} \DecValTok{2}\OperatorTok{];}
+\DecValTok{187} \OperatorTok{|}     \DataTypeTok{int}\NormalTok{ req\_cnt }\OperatorTok{=} \DecValTok{0}\OperatorTok{;}
+\DecValTok{188} \OperatorTok{|} 
+\DecValTok{189} \OperatorTok{|}     \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ k }\OperatorTok{=}\NormalTok{ rank}\OperatorTok{;}\NormalTok{ k }\OperatorTok{\textless{}}\NormalTok{ N}\OperatorTok{;}\NormalTok{ k }\OperatorTok{+=}\NormalTok{ worldsize}\OperatorTok{)} \OperatorTok{\{}
+\DecValTok{190} \OperatorTok{|}         \ControlFlowTok{if} \OperatorTok{(}\NormalTok{k }\OperatorTok{==} \DecValTok{0} \OperatorTok{||}\NormalTok{ k }\OperatorTok{==}\NormalTok{ N }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{)} \ControlFlowTok{continue}\OperatorTok{;}
+\DecValTok{191} \OperatorTok{|}         \DataTypeTok{int}\NormalTok{ loc }\OperatorTok{=}\NormalTok{ k }\OperatorTok{/}\NormalTok{ worldsize}\OperatorTok{;}
+\DecValTok{192} \OperatorTok{|} 
+\DecValTok{193} \OperatorTok{|}         \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ j }\OperatorTok{=} \DecValTok{1}\OperatorTok{;}\NormalTok{ j }\OperatorTok{\textless{}}\NormalTok{ N }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{;}\NormalTok{ j}\OperatorTok{++)} \OperatorTok{\{}
+\DecValTok{194} \OperatorTok{|}             \DataTypeTok{const} \DataTypeTok{double} \OperatorTok{*}\NormalTok{lptr}\OperatorTok{;}
+\DecValTok{195} \OperatorTok{|}             \ControlFlowTok{if} \OperatorTok{(}\NormalTok{k }\OperatorTok{==} \DecValTok{1}\OperatorTok{)} \OperatorTok{\{}
+\DecValTok{196} \OperatorTok{|}\NormalTok{                 lptr }\OperatorTok{=} \OperatorTok{\&}\NormalTok{slice\_zero}\OperatorTok{[}\NormalTok{j }\OperatorTok{*}\NormalTok{ N }\OperatorTok{+} \DecValTok{1}\OperatorTok{];}
+\DecValTok{197} \OperatorTok{|}             \OperatorTok{\}} \ControlFlowTok{else} \OperatorTok{\{}
+\DecValTok{198} \OperatorTok{|}\NormalTok{                 MPI\_Recv}\OperatorTok{(}\NormalTok{left}\OperatorTok{,}\NormalTok{ N }\OperatorTok{{-}} \DecValTok{2}\OperatorTok{,}\NormalTok{ MPI\_DOUBLE}\OperatorTok{,}\NormalTok{ left\_rank}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,}
+\DecValTok{199} \OperatorTok{|}\NormalTok{                          MPI\_COMM\_WORLD}\OperatorTok{,}\NormalTok{ MPI\_STATUS\_IGNORE}\OperatorTok{);}
+\DecValTok{200} \OperatorTok{|}\NormalTok{                 lptr }\OperatorTok{=}\NormalTok{ left}\OperatorTok{;}
+\DecValTok{201} \OperatorTok{|}             \OperatorTok{\}}
+\DecValTok{202} \OperatorTok{|} 
+\DecValTok{203} \OperatorTok{|}\NormalTok{             local\_eps }\OperatorTok{=}\NormalTok{ Max}\OperatorTok{(}\NormalTok{local\_eps}\OperatorTok{,}
+\DecValTok{204} \OperatorTok{|}\NormalTok{                 update\_row}\OperatorTok{(}\NormalTok{k}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,}\NormalTok{ lptr}\OperatorTok{,} \OperatorTok{\&}\NormalTok{right\_ghost}\OperatorTok{[}\NormalTok{loc}\OperatorTok{][}\NormalTok{j }\OperatorTok{*}\NormalTok{ N }\OperatorTok{+} \DecValTok{1}\OperatorTok{]));}
+\DecValTok{205} \OperatorTok{|} 
+\DecValTok{206} \OperatorTok{|}             \CommentTok{// Старая строка right\_ghost[loc][j] отработала:}
+\DecValTok{207} \OperatorTok{|}             \CommentTok{// ставим приём новой версии (для итерации it + 1) и шлём нашу строку вправо}
+\DecValTok{208} \OperatorTok{|}             \ControlFlowTok{if} \OperatorTok{(}\NormalTok{k }\OperatorTok{\textless{}}\NormalTok{ N }\OperatorTok{{-}} \DecValTok{2}\OperatorTok{)} \OperatorTok{\{}
+\DecValTok{209} \OperatorTok{|}\NormalTok{                 MPI\_Irecv}\OperatorTok{(\&}\NormalTok{right\_ghost}\OperatorTok{[}\NormalTok{loc}\OperatorTok{][}\NormalTok{j }\OperatorTok{*}\NormalTok{ N }\OperatorTok{+} \DecValTok{1}\OperatorTok{],}\NormalTok{ N }\OperatorTok{{-}} \DecValTok{2}\OperatorTok{,}\NormalTok{ MPI\_DOUBLE}\OperatorTok{,}
+\DecValTok{210} \OperatorTok{|}\NormalTok{                           right\_rank}\OperatorTok{,}\NormalTok{ N }\OperatorTok{+}\NormalTok{ j}\OperatorTok{,}\NormalTok{ MPI\_COMM\_WORLD}\OperatorTok{,} \OperatorTok{\&}\NormalTok{reqs}\OperatorTok{[}\NormalTok{req\_cnt}\OperatorTok{++]);}
+\DecValTok{211} \OperatorTok{|}\NormalTok{                 MPI\_Isend}\OperatorTok{(\&}\NormalTok{A}\OperatorTok{[}\NormalTok{loc}\OperatorTok{][}\NormalTok{j }\OperatorTok{*}\NormalTok{ N }\OperatorTok{+} \DecValTok{1}\OperatorTok{],}\NormalTok{ N }\OperatorTok{{-}} \DecValTok{2}\OperatorTok{,}\NormalTok{ MPI\_DOUBLE}\OperatorTok{,}
+\DecValTok{212} \OperatorTok{|}\NormalTok{                           right\_rank}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,}\NormalTok{ MPI\_COMM\_WORLD}\OperatorTok{,} \OperatorTok{\&}\NormalTok{reqs}\OperatorTok{[}\NormalTok{req\_cnt}\OperatorTok{++]);}
+\DecValTok{213} \OperatorTok{|}             \OperatorTok{\}}
+\DecValTok{214} \OperatorTok{|} 
+\DecValTok{215} \OperatorTok{|}             \CommentTok{// Отправляем посчитанную строку влево — в right\_ghost соседа (k {-} 1)}
+\DecValTok{216} \OperatorTok{|}             \ControlFlowTok{if} \OperatorTok{(}\NormalTok{k }\OperatorTok{\textgreater{}} \DecValTok{1}\OperatorTok{)} \OperatorTok{\{}
+\DecValTok{217} \OperatorTok{|}\NormalTok{                 MPI\_Isend}\OperatorTok{(\&}\NormalTok{A}\OperatorTok{[}\NormalTok{loc}\OperatorTok{][}\NormalTok{j }\OperatorTok{*}\NormalTok{ N }\OperatorTok{+} \DecValTok{1}\OperatorTok{],}\NormalTok{ N }\OperatorTok{{-}} \DecValTok{2}\OperatorTok{,}\NormalTok{ MPI\_DOUBLE}\OperatorTok{,}
+\DecValTok{218} \OperatorTok{|}\NormalTok{                           left\_rank}\OperatorTok{,}\NormalTok{ N }\OperatorTok{+}\NormalTok{ j}\OperatorTok{,}\NormalTok{ MPI\_COMM\_WORLD}\OperatorTok{,} \OperatorTok{\&}\NormalTok{reqs}\OperatorTok{[}\NormalTok{req\_cnt}\OperatorTok{++]);}
+\DecValTok{219} \OperatorTok{|}             \OperatorTok{\}}
+\DecValTok{220} \OperatorTok{|}         \OperatorTok{\}}
+\DecValTok{221} \OperatorTok{|}     \OperatorTok{\}}
+\DecValTok{222} \OperatorTok{|} 
+\DecValTok{223} \OperatorTok{|}     \ControlFlowTok{if} \OperatorTok{(}\NormalTok{req\_cnt }\OperatorTok{\textgreater{}} \DecValTok{0}\OperatorTok{)} \OperatorTok{\{}
+\DecValTok{224} \OperatorTok{|}\NormalTok{         MPI\_Waitall}\OperatorTok{(}\NormalTok{req\_cnt}\OperatorTok{,}\NormalTok{ reqs}\OperatorTok{,}\NormalTok{ MPI\_STATUSES\_IGNORE}\OperatorTok{);}
+\DecValTok{225} \OperatorTok{|}     \OperatorTok{\}}
+\DecValTok{226} \OperatorTok{|} 
+\DecValTok{227} \OperatorTok{|}\NormalTok{     MPI\_Allreduce}\OperatorTok{(\&}\NormalTok{local\_eps}\OperatorTok{,} \OperatorTok{\&}\NormalTok{eps}\OperatorTok{,} \DecValTok{1}\OperatorTok{,}\NormalTok{ MPI\_DOUBLE}\OperatorTok{,}\NormalTok{ MPI\_MAX}\OperatorTok{,}\NormalTok{ MPI\_COMM\_WORLD}\OperatorTok{);}
+\DecValTok{228} \OperatorTok{|} \OperatorTok{\}}
+\DecValTok{229} \OperatorTok{|} 
+\DecValTok{230} \OperatorTok{|} \DataTypeTok{void}\NormalTok{ verify}\OperatorTok{(}\DataTypeTok{void}\OperatorTok{)}
+\DecValTok{231} \OperatorTok{|} \OperatorTok{\{}
+\DecValTok{232} \OperatorTok{|}     \DataTypeTok{double}\NormalTok{ local\_s }\OperatorTok{=} \FloatTok{0.0}\OperatorTok{;}
+\DecValTok{233} \OperatorTok{|}     \DataTypeTok{double}\NormalTok{ s }\OperatorTok{=} \FloatTok{0.0}\OperatorTok{;}
+\DecValTok{234} \OperatorTok{|}     \DataTypeTok{double}\NormalTok{ denom }\OperatorTok{=} \OperatorTok{(}\DataTypeTok{double}\OperatorTok{)}\NormalTok{N }\OperatorTok{*}\NormalTok{ N }\OperatorTok{*}\NormalTok{ N}\OperatorTok{;}
+\DecValTok{235} \OperatorTok{|} 
+\DecValTok{236} \OperatorTok{|}     \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ k }\OperatorTok{=}\NormalTok{ rank}\OperatorTok{;}\NormalTok{ k }\OperatorTok{\textless{}}\NormalTok{ N}\OperatorTok{;}\NormalTok{ k }\OperatorTok{+=}\NormalTok{ worldsize}\OperatorTok{)} \OperatorTok{\{}
+\DecValTok{237} \OperatorTok{|}         \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ j }\OperatorTok{=} \DecValTok{0}\OperatorTok{;}\NormalTok{ j }\OperatorTok{\textless{}}\NormalTok{ N}\OperatorTok{;}\NormalTok{ j}\OperatorTok{++)} \OperatorTok{\{}
+\DecValTok{238} \OperatorTok{|}             \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ i }\OperatorTok{=} \DecValTok{0}\OperatorTok{;}\NormalTok{ i }\OperatorTok{\textless{}}\NormalTok{ N}\OperatorTok{;}\NormalTok{ i}\OperatorTok{++)} \OperatorTok{\{}
+\DecValTok{239} \OperatorTok{|}\NormalTok{                 local\_s }\OperatorTok{+=}\NormalTok{ AAccess}\OperatorTok{(}\NormalTok{k}\OperatorTok{,}\NormalTok{ j}\OperatorTok{,}\NormalTok{ i}\OperatorTok{)} \OperatorTok{*} \OperatorTok{(}\NormalTok{i }\OperatorTok{+} \DecValTok{1}\OperatorTok{)} \OperatorTok{*} \OperatorTok{(}\NormalTok{j }\OperatorTok{+} \DecValTok{1}\OperatorTok{)} \OperatorTok{*} \OperatorTok{(}\NormalTok{k }\OperatorTok{+} \DecValTok{1}\OperatorTok{)} \OperatorTok{/}\NormalTok{ denom}\OperatorTok{;}
+\DecValTok{240} \OperatorTok{|}             \OperatorTok{\}}
+\DecValTok{241} \OperatorTok{|}         \OperatorTok{\}}
+\DecValTok{242} \OperatorTok{|}     \OperatorTok{\}}
+\DecValTok{243} \OperatorTok{|} 
+\DecValTok{244} \OperatorTok{|}\NormalTok{     MPI\_Reduce}\OperatorTok{(\&}\NormalTok{local\_s}\OperatorTok{,} \OperatorTok{\&}\NormalTok{s}\OperatorTok{,} \DecValTok{1}\OperatorTok{,}\NormalTok{ MPI\_DOUBLE}\OperatorTok{,}\NormalTok{ MPI\_SUM}\OperatorTok{,} \DecValTok{0}\OperatorTok{,}\NormalTok{ MPI\_COMM\_WORLD}\OperatorTok{);}
+\DecValTok{245} \OperatorTok{|}     \ControlFlowTok{if} \OperatorTok{(}\NormalTok{rank }\OperatorTok{==} \DecValTok{0}\OperatorTok{)} \OperatorTok{\{}
+\DecValTok{246} \OperatorTok{|}\NormalTok{         printf}\OperatorTok{(}\StringTok{"S=}\SpecialCharTok{\%.12e\textbackslash{}n}\StringTok{"}\OperatorTok{,}\NormalTok{ s}\OperatorTok{);}
+\DecValTok{247} \OperatorTok{|}     \OperatorTok{\}}
+\DecValTok{248} \OperatorTok{|} \OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}\endgroup
 
-\subsection{Декомпозиция и обмен
-данными}\label{ux434ux435ux43aux43eux43cux43fux43eux437ux438ux446ux438ux44f-ux438-ux43eux431ux43cux435ux43d-ux434ux430ux43dux43dux44bux43cux438}
-
-\emph{Схема распараллеливания: декомпозиция трёхмерной матрицы между
-процессами, обмен граничными слоями (MPI\_Isend/MPI\_Irecv +
-MPI\_Waitall), редукция eps между процессами.}
-
-\subsection{Замеры производительности и
-масштабируемость}\label{ux437ux430ux43cux435ux440ux44b-ux43fux440ux43eux438ux437ux432ux43eux434ux438ux442ux435ux43bux44cux43dux43eux441ux442ux438-ux438-ux43cux430ux441ux448ux442ux430ux431ux438ux440ux443ux435ux43cux43eux441ux442ux44c}
-
-\emph{Температурные карты и графики масштабируемости MPI-версии --- по
-аналогии с частью 1 (OpenMP).}
 
 \end{document}
